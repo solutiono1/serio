@@ -13,6 +13,15 @@
 
 ## Session log
 
+### 2026-12-02 — Phase 1 visual audit (agent)
+- Done: re-balanced hero (center), capped scene at 640px, added vault box + coin stack +
+  dotted route; scene now reads "locked -> paid" at rest. Ran Firefox screenshots at 1440 and 390.
+- Bug found + fixed: production server was serving a stale build after `next build`, so the page
+  rendered unstyled with old markup. Lesson: always restart `next start` after a rebuild.
+- Evidence: `internal/refs/landing-desktop.png`, `landing-mobile.png`, `landing-scene.png`.
+- Verified: landing = 68 words; build green; prod `/` 200.
+- Next: Phase 2 passkey/wallet spike.
+
 ### 2026-12-02 — Phase 1: landing page shipped (agent)
 - Done: npm-workspaces monorepo; `apps/web` on Next 16.4.6 + React 19 + Tailwind v4;
   DM Sans + Geist Mono via `next/font`; design tokens + paper texture; raised-slab buttons;
