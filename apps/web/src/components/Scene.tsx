@@ -1,0 +1,330 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+
+type Phase = "locked" | "paid";
+
+const COLS = 5;
+const ROWS = 5;
+const VAULT: readonly [number, number] = [1, 1];
+const WORKER: readonly [number, number] = [3, 2];
+
+export default function Scene() {
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const [label, setLabel] = useState("Milestone 01");
+  const [phase, setPhase] = useState<Phase>("locked");
+
+  useEffect(() => {
+    const wrapNode = wrapRef.current;
+    const canvasNode = canvasRef.current;
+    if (!wrapNode || !canvasNode) return;
+    const context = canvasNode.getContext("2d");
+    if (!context) return;
+
+    const wrap: HTMLDivElement = wrapNode;
+    const canvas: HTMLCanvasElement = canvasNode;
+    const ctx: CanvasRenderingContext2D = context;
+
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
+    let w = 0;
+    let h = 0;
+    let raf = 0;
+    let startedAt = 0;
+    let visible = false;
+    let progress = 0;
+    let paid = false;
+    let hovered: [number, number] | null = null;
+
+    const tileW = () => Math.min(w / 6.4, h / 3.2);
+    const tileH = () => tileW() * 0.55;
+
+    function project(c: number, r: number) {
+      const tw = tileW();
+      const th = tileH();
+      return {
+        x: w * 0.5 + (c - r) * tw * 0.5,
+        y: h * 0.22 + (c + r) * th * 0.5,
+      };
+    }
+
+    function diamond(x: number, y: number, fill: string) {
+      const tw = tileW();
+      const th = tileH();
+      ctx.beginPath();
+      ctx.moveTo(x, y - th / 2);
+      ctx.lineTo(x + tw / 2, y);
+      ctx.lineTo(x, y + th / 2);
+      ctx.lineTo(x - tw / 2, y);
+      ctx.closePath();
+      ctx.fillStyle = fill;
+      ctx.fill();
+      ctx.strokeStyle = "rgba(8,10,9,0.18)";
+      ctx.lineWidth = 1;
+      ctx.stroke();
+    }
+
+    function face(
+      x1: number,
+      y1: number,
+      x2: number,
+      y2: number,
+      x3: number,
+      y3: number,
+      x4: number,
+      y4: number,
+      fill: string,
+    ) {
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x2, y2);
+      ctx.lineTo(x3, y3);
+      ctx.lineTo(x4, y4);
+      ctx.closePath();
+      ctx.fillStyle = fill;
+      ctx.fill();
+      ctx.strokeStyle = "rgba(8,10,9,0.16)";
+      ctx.lineWidth = 1;
+      ctx.stroke();
+    }
+
+    function drawTile(
+      c: number,
+      r: number,
+      kind: "base" | "vault" | "worker",
+      isHovered: boolean,
+    ) {
+      const { x, y } = project(c, r);
+      const tw = tileW();
+      const th = tileH();
+      const sh = th * 0.95;
+      const released = kind === "worker" && paid;
+
+      face(
+        x - tw / 2,
+        y,
+        x,
+        y + th / 2,
+        x,
+        y + th / 2 + sh,
+        x - tw / 2,
+        y + sh,
+        kind === "vault" ? "#c9a35f" : released ? "#93c4a8" : "#dde7da",
+      );
+      face(
+        x,
+        y + th / 2,
+        x + tw / 2,
+        y,
+        x + tw / 2,
+        y + sh,
+        x,
+        y + th / 2 + sh,
+        kind === "vault" ? "#b48f4e" : released ? "#7fb495" : "#cddac9",
+      );
+
+      const top = isHovered
+        ? "#ffffff"
+        : kind === "vault"
+          ? "#e7c98d"
+          : released
+            ? "#bfe3cf"
+            : "#f6faf4";
+
+      diamond(x, y, top);
+    }
+
+    function drawStack(cx: number, cy: number, count: number, alpha: number) {
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      for (let i = 0; i < count; i += 1) {
+        const y = cy - i * 4;
+        ctx.beginPath();
+        ctx.ellipse(cx, y, 7, 3.4, 0, 0, Math.PI * 2);
+        ctx.fillStyle = i === 0 ? "#c99a3a" : "#e0b95c";
+        ctx.fill();
+        ctx.strokeStyle = "rgba(90,60,10,0.35)";
+        ctx.lineWidth = 1;
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    function draw() {
+      if (!w || !h) return;
+      ctx.clearRect(0, 0, w, h);
+
+      for (let s = 0; s <= COLS + ROWS - 2; s += 1) {
+        for (let c = 0; c < COLS; c += 1) {
+          const r = s - c;
+          if (r < 0 || r >= ROWS) continue;
+          const isVault = c === VAULT[0] && r === VAULT[1];
+          const isWorker = c === WORKER[0] && r === WORKER[1];
+          const isHovered = !!hovered && hovered[0] === c && hovered[1] === r;
+          drawTile(
+            c,
+            r,
+            isVault ? "vault" : isWorker ? "worker" : "base",
+            isHovered,
+          );
+        }
+      }
+
+      const vault = project(VAULT[0], VAULT[1]);
+      const worker = project(WORKER[0], WORKER[1]);
+
+      if (progress <= 0) {
+        drawStack(vault.x, vault.y - 10, 3, 1);
+      } else if (progress < 1) {
+        drawStack(vault.x, vault.y - 10, 2, 0.35);
+        const x = vault.x + (worker.x - vault.x) * progress;
+        const y =
+          vault.y +
+          (worker.y - vault.y) * progress -
+          Math.sin(Math.PI * progress) * 34;
+        drawStack(x, y - 10, 1, 1);
+      } else {
+        drawStack(worker.x, worker.y - 10, 1, 1);
+      }
+    }
+
+    function frame(t: number) {
+      if (!visible) {
+        raf = 0;
+        return;
+      }
+      if (!startedAt) startedAt = t;
+      const p = Math.min(1, Math.max(0, (t - startedAt - 500) / 1600));
+      progress = p;
+      if (p >= 1 && !paid) {
+        paid = true;
+        setPhase("paid");
+      }
+      draw();
+      if (!paid) {
+        raf = requestAnimationFrame(frame);
+      } else {
+        raf = 0;
+      }
+    }
+
+    function start() {
+      if (reduce.matches) {
+        progress = 1;
+        paid = true;
+        setPhase("paid");
+        draw();
+        return;
+      }
+      if (!raf) raf = requestAnimationFrame(frame);
+    }
+
+    function resize() {
+      const rect = wrap.getBoundingClientRect();
+      w = rect.width;
+      h = rect.height;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.round(w * dpr);
+      canvas.height = Math.round(h * dpr);
+      canvas.style.width = `${w}px`;
+      canvas.style.height = `${h}px`;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      draw();
+    }
+
+    function hit(mx: number, my: number): [number, number] | null {
+      const tw = tileW();
+      const th = tileH();
+      const dx = mx - w * 0.5;
+      const dy = my - h * 0.22;
+      const c = Math.round((dx / (tw / 2) + dy / (th / 2)) / 2);
+      const r = Math.round((dy / (th / 2) - dx / (tw / 2)) / 2);
+      if (c < 0 || c >= COLS || r < 0 || r >= ROWS) return null;
+      return [c, r];
+    }
+
+    function onMove(e: PointerEvent) {
+      const rect = canvas.getBoundingClientRect();
+      const cell = hit(e.clientX - rect.left, e.clientY - rect.top);
+      const same =
+        hovered && cell && hovered[0] === cell[0] && hovered[1] === cell[1];
+      if (same) return;
+      hovered = cell;
+      if (cell) {
+        if (cell[0] === VAULT[0] && cell[1] === VAULT[1]) {
+          setLabel("Milestone 01 · vault");
+        } else if (cell[0] === WORKER[0] && cell[1] === WORKER[1]) {
+          setLabel("Worker · receives");
+        } else {
+          const n = ((cell[0] + cell[1]) % 9) + 2;
+          setLabel(`Milestone 0${n}`);
+        }
+      } else {
+        setLabel("Milestone 01");
+      }
+      draw();
+    }
+
+    function onLeave() {
+      hovered = null;
+      setLabel("Milestone 01");
+      draw();
+    }
+
+    const ro = new ResizeObserver(resize);
+    ro.observe(wrap);
+    resize();
+
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting && !visible) {
+          visible = true;
+          start();
+        }
+      },
+      { threshold: 0.3 },
+    );
+    io.observe(wrap);
+
+    canvas.addEventListener("pointermove", onMove);
+    canvas.addEventListener("pointerleave", onLeave);
+
+    const onMotion = () => {
+      if (reduce.matches) {
+        progress = 1;
+        paid = true;
+        setPhase("paid");
+        draw();
+      }
+    };
+    reduce.addEventListener("change", onMotion);
+
+    return () => {
+      cancelAnimationFrame(raf);
+      ro.disconnect();
+      io.disconnect();
+      canvas.removeEventListener("pointermove", onMove);
+      canvas.removeEventListener("pointerleave", onLeave);
+      reduce.removeEventListener("change", onMotion);
+    };
+  }, []);
+
+  return (
+    <div
+      className="scene"
+      ref={wrapRef}
+      role="img"
+      aria-label="An escrow ledger: funds locked in a vault, then released to a worker."
+    >
+      <canvas ref={canvasRef} aria-hidden="true" />
+      <div className="readout" aria-live="polite">
+        <span className="readout-k">{label}</span>
+        <strong>1,200</strong>
+        <span className="readout-u">USDT</span>
+        <span className="state" data-state={phase}>
+          {phase === "paid" ? "PAID · 0.8s" : "LOCKED"}
+        </span>
+      </div>
+    </div>
+  );
+}

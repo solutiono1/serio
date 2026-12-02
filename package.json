@@ -1,0 +1,17 @@
+{
+  "name": "serio",
+  "private": true,
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "npm --workspace @serio/web run dev",
+    "build": "npm --workspace @serio/web run build",
+    "start": "npm --workspace @serio/web run start",
+    "lint": "npm --workspace @serio/web run lint"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

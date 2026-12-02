@@ -1,0 +1,86 @@
+# SERIO — Status & Handoff
+
+> Every agent appends here at the end of a session. Newest entry at the top.
+> Never delete. Keep it factual: what changed, what works, what is broken, what is next.
+
+## Current
+
+- **Phase:** P1 (Frontend) — landing shipped
+- **Branch:** none
+- **Hosted:** none
+- **Blockers:** screenshot audit needs browser libs; CKBoost registration + faucet pending
+- **Next action:** mobile/reduced-motion audit, then Phase 2 passkey spike
+
+## Session log
+
+### 2026-12-02 — Phase 1: landing page shipped (agent)
+- Done: npm-workspaces monorepo; `apps/web` on Next 16.4.6 + React 19 + Tailwind v4;
+  DM Sans + Geist Mono via `next/font`; design tokens + paper texture; raised-slab buttons;
+  poster landing (68 words); isometric ledger canvas (lock -> coin travel -> paid, hover readout,
+  reduced-motion fallback); `/start` two-door shell; `/app` empty state; favicon; `.env.example`.
+- Verified: `npm run build` green; `/`, `/start`, `/app` return 200; landing text = 68 words.
+- Blocked: headless Chromium missing `libnspr4`; screenshot audit pending.
+- Next: mobile + reduced-motion audit; then Phase 2 passkey spike.
+
+### 2026-12-02 — Landing law + design references (agent)
+- Done: wrote `internal/landing.md` (text budget, wireframe, final copy, motion, edit checklist)
+  and `internal/design-references.md` (moodboard index with 3 slots for pending links).
+  Appended landing rule to `design.md`. Landing copy in `prd.md` §7 superseded.
+- Blocked: the user-supplied URL `https://designs.here` is not valid; awaiting real links.
+- Next: paste reference URLs into `design-references.md`; then run P0 spike in Build mode.
+
+### 2026-12-02 — Research + planning (agent)
+- Completed: hackathon analysis, Fiber docs, showcase gaps, judge profiles, market data,
+  complaint research, Dular field report, opportunity map, Float repo, Day One UI teardown.
+- Produced: full doc set staged in `.opencode/plan/serio/`.
+- Decided: D1–D12 in `decisions.md`.
+- Not done: any code, any node, any registration.
+
+### Not yet started
+- P0 spike: 2–3 nodes, hold invoice, release/refund, latency.
+- CKBoost registration.
+- Testnet faucet (multiple addresses).
+- Domain.
+
+## Runbook (target)
+
+```bash
+# web
+cd apps/web && npm install && npm run dev       # :3000
+# api
+cd apps/api && npm install && npm run dev       # :8787
+# db
+npm run db:migrate
+# nodes (local)
+docker compose -f infra/fiber/docker-compose.yml up
+```
+
+## Environment
+
+| Var | Where | Notes |
+|---|---|---|
+| `DATABASE_URL` | api, indexer | Railway Postgres |
+| `SESSION_SECRET` | api | 32+ bytes |
+| `FIBER_RPC_CLIENT` | api | private URL |
+| `FIBER_RPC_WORKER` | api | private URL |
+| `FIBER_SECRET_KEY_PASSWORD` | fnn nodes | decrypt node key |
+| `CREDENTIAL_SIGNING_KEY` | api | ed25519 |
+| `ISSUER_PUBKEY` | web | public verification |
+
+## Handoff checklist (every session)
+
+- [ ] `status-and-handoff.md` updated (top entry).
+- [ ] New decisions appended to `decisions.md`.
+- [ ] Any changed contract/schema documented in `architecture.md`.
+- [ ] Demo flow still passes end-to-end, or the break is written down.
+- [ ] No secrets committed.
+
+## Move from staging (first Build action)
+
+```bash
+mkdir -p /home/solution/serio
+cp -r /home/solution/.opencode/plan/serio/* /home/solution/serio/
+# then restructure:
+# serio/AGENTS.md, serio/CLAUDE.md, serio/README.md at root
+# serio/internal/*.md already in place
+```
