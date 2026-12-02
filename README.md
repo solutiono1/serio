@@ -47,4 +47,6 @@ no custom contracts (Fiber scripts only).
 
 ## License
 
-TBD.
+**Proprietary — all rights reserved. Not open source.**
+See [LICENSE](./LICENSE). Access does not grant a license. Named hackathon judges may be granted
+temporary evaluation access in writing.
