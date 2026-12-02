@@ -1,19 +1,23 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 
-type Phase = "locked" | "paid";
+export type Stage = 0 | 1 | 2;
 
 const COLS = 5;
 const ROWS = 5;
 const VAULT: readonly [number, number] = [1, 1];
 const WORKER: readonly [number, number] = [3, 2];
 
-export default function Scene() {
+export default function Scene({ stage }: { stage: Stage }) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const [label, setLabel] = useState("Milestone 01");
-  const [phase, setPhase] = useState<Phase>("locked");
+  const stageRef = useRef<Stage>(stage);
+  const applyRef = useRef<(s: Stage) => void>(() => {});
+
+  useEffect(() => {
+    applyRef.current(stage);
+  }, [stage]);
 
   useEffect(() => {
     const wrapNode = wrapRef.current;
@@ -27,16 +31,15 @@ export default function Scene() {
     const ctx: CanvasRenderingContext2D = context;
 
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
+
     let w = 0;
     let h = 0;
     let raf = 0;
-    let startedAt = 0;
     let visible = false;
-    let progress = 0;
-    let paid = false;
     let hovered: [number, number] | null = null;
+    let coinT = 0;
 
-    const tileW = () => Math.min(w / 6.4, h / 3.2);
+    const tileW = () => Math.min(w / 6.6, h / 3.4);
     const tileH = () => tileW() * 0.55;
 
     function project(c: number, r: number) {
@@ -44,7 +47,7 @@ export default function Scene() {
       const th = tileH();
       return {
         x: w * 0.5 + (c - r) * tw * 0.5,
-        y: h * 0.22 + (c + r) * th * 0.5,
+        y: h * 0.2 + (c + r) * th * 0.5,
       };
     }
 
@@ -59,7 +62,7 @@ export default function Scene() {
       ctx.closePath();
       ctx.fillStyle = fill;
       ctx.fill();
-      ctx.strokeStyle = "rgba(8,10,9,0.18)";
+      ctx.strokeStyle = "rgba(8,10,9,0.2)";
       ctx.lineWidth = 1;
       ctx.stroke();
     }
@@ -98,7 +101,8 @@ export default function Scene() {
       const tw = tileW();
       const th = tileH();
       const sh = th * 0.95;
-      const released = kind === "worker" && paid;
+      const s = stageRef.current;
+      const workerLit = kind === "worker" && s >= 1;
 
       face(
         x - tw / 2,
@@ -109,7 +113,7 @@ export default function Scene() {
         y + th / 2 + sh,
         x - tw / 2,
         y + sh,
-        kind === "vault" ? "#c9a35f" : released ? "#93c4a8" : "#dde7da",
+        kind === "vault" ? "#c9a35f" : workerLit ? "#a9d4bb" : "#dde7da",
       );
       face(
         x,
@@ -120,15 +124,15 @@ export default function Scene() {
         y + sh,
         x,
         y + th / 2 + sh,
-        kind === "vault" ? "#b48f4e" : released ? "#7fb495" : "#cddac9",
+        kind === "vault" ? "#b48f4e" : workerLit ? "#8fbf9f" : "#cddac9",
       );
 
       const top = isHovered
         ? "#ffffff"
         : kind === "vault"
           ? "#e7c98d"
-          : released
-            ? "#bfe3cf"
+          : workerLit
+            ? "#cfeadd"
             : "#f6faf4";
 
       diamond(x, y, top);
@@ -153,7 +157,6 @@ export default function Scene() {
     function drawVault(cx: number, cy: number) {
       const s = 13;
       const hgt = 11;
-      // left face
       ctx.beginPath();
       ctx.moveTo(cx - s, cy - s * 0.5);
       ctx.lineTo(cx, cy);
@@ -165,7 +168,7 @@ export default function Scene() {
       ctx.strokeStyle = "rgba(8,10,9,0.5)";
       ctx.lineWidth = 1;
       ctx.stroke();
-      // right face
+
       ctx.beginPath();
       ctx.moveTo(cx, cy);
       ctx.lineTo(cx + s, cy - s * 0.5);
@@ -175,7 +178,7 @@ export default function Scene() {
       ctx.fillStyle = "#3d443f";
       ctx.fill();
       ctx.stroke();
-      // top
+
       ctx.beginPath();
       ctx.moveTo(cx, cy - s);
       ctx.lineTo(cx + s, cy - s * 0.5);
@@ -185,9 +188,51 @@ export default function Scene() {
       ctx.fillStyle = "#151816";
       ctx.fill();
       ctx.stroke();
-      // slot
-      ctx.fillStyle = "rgba(255,255,255,0.75)";
+
+      ctx.fillStyle = "rgba(255,255,255,0.8)";
       ctx.fillRect(cx - 2, cy - s * 0.66, 4, 2);
+    }
+
+    function drawParcel(cx: number, cy: number) {
+      const s = 11;
+      const hgt = 12;
+      ctx.beginPath();
+      ctx.moveTo(cx - s, cy - s * 0.5);
+      ctx.lineTo(cx, cy);
+      ctx.lineTo(cx, cy + hgt);
+      ctx.lineTo(cx - s, cy - s * 0.5 + hgt);
+      ctx.closePath();
+      ctx.fillStyle = "#f2f5f1";
+      ctx.fill();
+      ctx.strokeStyle = "rgba(8,10,9,0.3)";
+      ctx.lineWidth = 1;
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      ctx.lineTo(cx + s, cy - s * 0.5);
+      ctx.lineTo(cx + s, cy - s * 0.5 + hgt);
+      ctx.lineTo(cx, cy + hgt);
+      ctx.closePath();
+      ctx.fillStyle = "#dfe6dc";
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(cx, cy - s);
+      ctx.lineTo(cx + s, cy - s * 0.5);
+      ctx.lineTo(cx, cy);
+      ctx.lineTo(cx - s, cy - s * 0.5);
+      ctx.closePath();
+      ctx.fillStyle = "#ffffff";
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.strokeStyle = "rgba(8,10,9,0.35)";
+      ctx.beginPath();
+      ctx.moveTo(cx - s * 0.45, cy - s * 0.22);
+      ctx.lineTo(cx + s * 0.45, cy - s * 0.72);
+      ctx.stroke();
     }
 
     function draw() {
@@ -212,70 +257,59 @@ export default function Scene() {
 
       const vault = project(VAULT[0], VAULT[1]);
       const worker = project(WORKER[0], WORKER[1]);
+      const s = stageRef.current;
 
       drawVault(vault.x, vault.y - 22);
 
-      // route the eye from vault to worker before the coin moves
-      ctx.save();
-      ctx.setLineDash([2, 6]);
-      ctx.strokeStyle = "rgba(8,10,9,0.28)";
-      ctx.lineWidth = 1.25;
-      ctx.beginPath();
-      ctx.moveTo(vault.x + 16, vault.y - 10);
-      ctx.quadraticCurveTo(
-        (vault.x + worker.x) / 2,
-        Math.min(vault.y, worker.y) - 84,
-        worker.x,
-        worker.y - 6,
-      );
-      ctx.stroke();
-      ctx.restore();
+      if (s >= 1) {
+        // route from vault to worker
+        ctx.save();
+        ctx.setLineDash([2, 6]);
+        ctx.strokeStyle = "rgba(8,10,9,0.26)";
+        ctx.lineWidth = 1.25;
+        ctx.beginPath();
+        ctx.moveTo(vault.x + 16, vault.y - 10);
+        ctx.quadraticCurveTo(
+          (vault.x + worker.x) / 2,
+          Math.min(vault.y, worker.y) - 84,
+          worker.x,
+          worker.y - 6,
+        );
+        ctx.stroke();
+        ctx.restore();
+      }
 
-      if (progress <= 0) {
+      if (s < 2) {
         drawStack(vault.x + 18, vault.y - 4, 3, 1);
-      } else if (progress < 1) {
-        drawStack(vault.x + 18, vault.y - 4, 2, 0.55);
-        const x = vault.x + (worker.x - vault.x) * progress;
-        const y =
-          vault.y +
-          (worker.y - vault.y) * progress -
-          Math.sin(Math.PI * progress) * 34;
-        drawStack(x, y - 12, 1, 1);
+        if (s === 1) drawParcel(worker.x, worker.y - 26);
       } else {
-        drawStack(vault.x + 18, vault.y - 4, 2, 0.55);
-        drawStack(worker.x, worker.y - 12, 2, 1);
+        drawStack(vault.x + 18, vault.y - 4, 2, 0.5);
+        if (coinT < 1) {
+          const x = vault.x + (worker.x - vault.x) * coinT;
+          const y =
+            vault.y +
+            (worker.y - vault.y) * coinT -
+            Math.sin(Math.PI * coinT) * 34;
+          drawStack(x, y - 12, 1, 1);
+        } else {
+          drawStack(worker.x, worker.y - 12, 1, 1);
+        }
       }
     }
 
-    function frame(t: number) {
-      if (!visible) {
-        raf = 0;
-        return;
-      }
-      if (!startedAt) startedAt = t;
-      const p = Math.min(1, Math.max(0, (t - startedAt - 500) / 1600));
-      progress = p;
-      if (p >= 1 && !paid) {
-        paid = true;
-        setPhase("paid");
-      }
+    function tick() {
+      raf = 0;
+      const target = stageRef.current === 2 ? 1 : 0;
+      coinT += (target - coinT) * 0.16;
+      if (Math.abs(target - coinT) < 0.002) coinT = target;
       draw();
-      if (!paid) {
-        raf = requestAnimationFrame(frame);
-      } else {
-        raf = 0;
-      }
+      if (coinT !== target) raf = requestAnimationFrame(tick);
     }
 
-    function start() {
-      if (reduce.matches) {
-        progress = 1;
-        paid = true;
-        setPhase("paid");
-        draw();
-        return;
-      }
-      if (!raf) raf = requestAnimationFrame(frame);
+    function ensureTick() {
+      if (!visible) return;
+      if (reduce.matches) coinT = stageRef.current === 2 ? 1 : 0;
+      if (!raf) raf = requestAnimationFrame(tick);
     }
 
     function resize() {
@@ -295,7 +329,7 @@ export default function Scene() {
       const tw = tileW();
       const th = tileH();
       const dx = mx - w * 0.5;
-      const dy = my - h * 0.22;
+      const dy = my - h * 0.2;
       const c = Math.round((dx / (tw / 2) + dy / (th / 2)) / 2);
       const r = Math.round((dy / (th / 2) - dx / (tw / 2)) / 2);
       if (c < 0 || c >= COLS || r < 0 || r >= ROWS) return null;
@@ -309,26 +343,19 @@ export default function Scene() {
         hovered && cell && hovered[0] === cell[0] && hovered[1] === cell[1];
       if (same) return;
       hovered = cell;
-      if (cell) {
-        if (cell[0] === VAULT[0] && cell[1] === VAULT[1]) {
-          setLabel("Milestone 01 · vault");
-        } else if (cell[0] === WORKER[0] && cell[1] === WORKER[1]) {
-          setLabel("Worker · receives");
-        } else {
-          const n = ((cell[0] + cell[1]) % 9) + 2;
-          setLabel(`Milestone 0${n}`);
-        }
-      } else {
-        setLabel("Milestone 01");
-      }
       draw();
     }
 
     function onLeave() {
       hovered = null;
-      setLabel("Milestone 01");
       draw();
     }
+
+    applyRef.current = (next: Stage) => {
+      stageRef.current = next;
+      draw();
+      ensureTick();
+    };
 
     const ro = new ResizeObserver(resize);
     ro.observe(wrap);
@@ -336,26 +363,17 @@ export default function Scene() {
 
     const io = new IntersectionObserver(
       (entries) => {
-        if (entries[0]?.isIntersecting && !visible) {
-          visible = true;
-          start();
-        }
+        visible = !!entries[0]?.isIntersecting;
+        if (visible) ensureTick();
       },
-      { threshold: 0.3 },
+      { threshold: 0.2 },
     );
     io.observe(wrap);
 
     canvas.addEventListener("pointermove", onMove);
     canvas.addEventListener("pointerleave", onLeave);
 
-    const onMotion = () => {
-      if (reduce.matches) {
-        progress = 1;
-        paid = true;
-        setPhase("paid");
-        draw();
-      }
-    };
+    const onMotion = () => ensureTick();
     reduce.addEventListener("change", onMotion);
 
     return () => {
@@ -368,20 +386,22 @@ export default function Scene() {
     };
   }, []);
 
+  const state = stage === 2 ? "paid" : stage === 1 ? "delivered" : "locked";
+
   return (
     <div
       className="scene"
       ref={wrapRef}
       role="img"
-      aria-label="An escrow ledger: funds locked in a vault, then released to a worker."
+      aria-label="An escrow ledger: funds locked in a vault, delivered, then released to a worker."
     >
       <canvas ref={canvasRef} aria-hidden="true" />
       <div className="readout" aria-live="polite">
-        <span className="readout-k">{label}</span>
+        <span className="readout-k">Milestone 01</span>
         <strong>1,200</strong>
         <span className="readout-u">USDT</span>
-        <span className="state" data-state={phase}>
-          {phase === "paid" ? "PAID · 0.8s" : "LOCKED"}
+        <span className="state" data-state={state}>
+          {stage === 2 ? "PAID · 0.8s" : stage === 1 ? "DELIVERED" : "LOCKED"}
         </span>
       </div>
     </div>

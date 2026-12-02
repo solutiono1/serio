@@ -13,6 +13,20 @@
 
 ## Session log
 
+### 2026-12-02 — Long-scroll landing (agent)
+- Done: fixed header (shrink, hide-on-down, progress line, underline hovers);
+  hero with 3-stage control strip driving the canvas; stack band; sticky statement with
+  word-by-word reveal + progress rule; scroll-driven 3-stage workflow with a live deal card
+  and stamp; ledger table + receipt + static figures; comparison; closing; dark footer with
+  uppercase SERIO lockup.
+- Fixed: stat counters showed 0 off-screen (now static, no fake zeros); Release stage repeated
+  "Release" (now Fee); active stage tab was a black bar (now mist + signal rule); statement
+  wrapped one word per line (ch unit resolved against 16px parent, now 900px); footer i-dot
+  read as a stray ball (uppercase lockup + square mark).
+- Verified: build green; Firefox screenshots at 1440 and 390; page copy ≈150 words.
+- Evidence: `internal/refs/landing-*.png`.
+- Next: mobile menu/a11y pass, then Phase 2 passkey spike.
+
 ### 2026-12-02 — Phase 1 visual audit (agent)
 - Done: re-balanced hero (center), capped scene at 640px, added vault box + coin stack +
   dotted route; scene now reads "locked -> paid" at rest. Ran Firefox screenshots at 1440 and 390.

@@ -76,3 +76,18 @@ Consequences: secondary CTA is "How it works" -> `#how`; nav carries only "Start
 **D18 · 2026-12-02 · npm workspaces monorepo · accepted**
 Rationale: web + api + indexer + shared packages share types; one install, one build.
 Consequences: run scripts from root; workspace names `@serio/*`.
+
+**D19 · 2026-12-02 · Landing becomes a long scroll, not a single poster · accepted**
+Rationale: the reference is a long-scroll instrument page; the user asked for coordinated sections,
+sticky moments and a strong header/footer while keeping copy minimal.
+Consequences: `landing.md` now governs a ≤150-word long scroll with one job per section.
+
+**D20 · 2026-12-02 · Footer lockup: uppercase SERIO + square mark · accepted**
+Rationale: the lowercase wordmark's i-dot read as a stray ball at 250px; uppercase is monumental and
+the square mark ties it to the brand.
+Consequences: nav stays lowercase; footer is the one uppercase surface.
+
+**D21 · 2026-12-02 · Figures are static, not count-up · accepted**
+Rationale: count-up rendered 0 before intersection (bad screenshots, bad no-JS), and the numbers are
+evidence, not decoration.
+Consequences: ledger figures render immediately; motion lives in the scene, reveal and stage changes.

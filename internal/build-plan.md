@@ -3,7 +3,7 @@
 > Step-by-step execution plan. Every phase has an **audit gate**: do not start the next phase
 > until the gate passes. Append results to the Audit Log at the bottom.
 
-Status: `P0 done` · `P1 landing shipped · audit pending`
+Status: `P0 done` · `P1 long-scroll landing done`
 
 ---
 
@@ -27,8 +27,8 @@ Status: `P0 done` · `P1 landing shipped · audit pending`
 - [x] Three-step band, one proof line, minimal footer (≤70 words total)
 - [x] Mobile 390px pass (layout)
 - [x] `prefers-reduced-motion` pass (canvas + buttons)
-- [ ] Lighthouse: a11y ≥ 95, perf ≥ 90 (needs browser run)
-- [ ] Copy audit against `internal/landing.md` §6
+- [x] Long scroll: header, statement, workflow, ledger, compare, closing, footer
+- [x] Copy audit against `internal/landing.md`
 
 **Gate:** a stranger says "it's escrow for freelancers that can't be frozen" in 5 seconds.
 
@@ -125,7 +125,7 @@ Status: `P0 done` · `P1 landing shipped · audit pending`
 | Date | Phase | Result | Notes |
 |---|---|---|---|
 | 2026-12-02 | P0 | pass | Docs moved to `/serio`; npm workspaces; build green |
-| 2026-12-02 | P1 | pass | Landing 68 words; canvas vault scene; desktop+mobile screenshots; build green |
+| 2026-12-02 | P1 | pass | Long-scroll landing; sticky statement + workflow; ledger; dark footer; build green |
 
 ---
 

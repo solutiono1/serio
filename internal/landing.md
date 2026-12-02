@@ -7,16 +7,34 @@ This file supersedes the landing copy in `prd.md` §7.
 
 ## 1. Text budget (hard limits)
 
+Long scroll is **pacing**, not prose. The page earns length with space, sticky scenes and
+sequence — never with paragraphs.
+
 | Zone | Max words |
 |---|---|
 | Nav | 6 |
-| Above the fold (H1 + sub + CTA) | 18 |
-| Each step | 4 (label) + 6 (caption) |
-| Proof strip | 8 |
-| Footer | 10 |
-| **Whole page, visible text** | **≤ 70** |
+| Above the fold (H1 + sub + CTAs) | 18 |
+| Each section head | 6 |
+| Each support line | 10 |
+| Each mono label | 4 |
+| Footer columns | 3 items each |
+| **Whole page** | **≈150, hard ceiling 180** |
 
 No paragraphs. No feature grid. No testimonials. No FAQ. No pricing table. No "why us".
+
+## 1b. Section map (long scroll)
+
+1. **Header** — fixed; shrinks on scroll, hides on scroll-down, progress line, one CTA.
+2. **Hero** — H1, 6-word sub, 2 CTAs, isometric ledger scene, 3-stage control strip.
+3. **Band** — 4 stack items, mono, one line.
+4. **Statement** — sticky, word-by-word reveal: "The platform shouldn't hold the money. It should hold the receipt."
+5. **Workflow** — sticky, scroll-driven: Lock / Deliver / Release, with a live deal card.
+6. **Ledger** — sample table + receipt + 4 figures.
+7. **Compare** — 3 rows, platform vs Serio.
+8. **Closing** — one headline, one sub, one CTA, one stamp.
+9. **Footer** — 3 link columns, uppercase SERIO lockup, live network line.
+
+Each section does one job. No section explains another section.
 
 ## 2. The 5-second test
 
@@ -55,7 +73,7 @@ If they say "it's a crypto payment thing", the page failed. Cut until they say t
 
 One screen of hero. One band of three steps. One line of proof. Done.
 
-## 4. Final copy
+## 4. Final copy (hero)
 
 **Nav:** `serio` · `How it works` · `Start a deal`
 
