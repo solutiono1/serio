@@ -8,3 +8,7 @@ dist
 *.log
 .DS_Store
 next-env.d.ts
+
+# fiber spike local state
+infra/fiber/nodes/
+infra/fiber/.env

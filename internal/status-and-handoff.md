@@ -5,13 +5,27 @@
 
 ## Current
 
-- **Phase:** P1 (Frontend) — landing shipped
+- **Phase:** P0 complete -> P1 backend
 - **Branch:** none
 - **Hosted:** none
 - **Blockers:** screenshot audit needs browser libs; CKBoost registration + faucet pending
-- **Next action:** mobile/reduced-motion audit, then Phase 2 passkey spike
+- **Next action:** P1 backend scaffold (Hono + Postgres + escrow engine)
 
 ## Session log
+
+### 2026-12-02 — P0 Fiber spike PASSED (agent)
+- Topology: 3 fnn v0.10.1 nodes (client/relay/worker) on CKB testnet, both channels ChannelReady,
+  400 CKB routable end to end. Faucet 10,000 CKB per node.
+- Proven: hold invoice -> Received -> settle -> Paid; 100/100 escrows, 0 failures.
+- Latency: lock median 181-260ms (p95 263-304ms); settle median 126-128ms (p95 187-235ms);
+  e2e median 385ms; refund 5/5, median 284ms with exact balance restore.
+- Ops: relay kill/restart recovered both channels with balances intact; post-restart payment
+  held 69ms, settled 122ms, Success.
+- Findings: hash_algorithm must be sha256 (default fails with "Hash mismatch"); cancel_invoice
+  works on Received hold invoices; receiver invoice is the state source of truth; list_channels
+  needs params:[{}]; auto-accept did not contribute CKB; fee 0.1%.
+- Report: `internal/spike-p0.md`; raw: `internal/spike/*.json`.
+- Next: P1 backend scaffold (Hono + Postgres + escrow engine) against this primitive.
 
 ### 2026-12-02 — Long-scroll landing (agent)
 - Done: fixed header (shrink, hide-on-down, progress line, underline hovers);

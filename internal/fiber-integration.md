@@ -97,3 +97,16 @@ never talks to a node.
 - [ ] 100 escrows at 1–2s intervals: success rate, p95 latency.
 - [ ] Restart a node mid-escrow: state recovers.
 - [ ] Measure open/close times for the demo script.
+
+## 9. Verified on testnet (2026-12-02)
+
+- Hold invoice → `Received` → `settle_invoice` → `Paid`: **100/100** at 1 CKB.
+- Lock median **181–260 ms**, settle median **126–128 ms**, e2e median **385 ms**.
+- `cancel_invoice` on a `Received` hold invoice refunds in **~284 ms** with exact balances.
+- `hash_algorithm: "sha256"` is mandatory; the default returns `Hash mismatch`.
+- Sender payment can lag receiver invoice by ~1 s; use the invoice as truth.
+- `list_channels` requires `params: [{}]`.
+- Relay restart recovers channels and balances; post-restart payment succeeded.
+- Fee ~0.1% (1000 ppm). Channel open ~8–55 s (on-chain confirmation).
+
+Full report: `internal/spike-p0.md`.

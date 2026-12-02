@@ -1,0 +1,27 @@
+{
+  "amount_ckb": 1,
+  "iterations": 20,
+  "fails": 0,
+  "lock_ms": {
+    "n": 20,
+    "min": 125.2,
+    "median": 260.4,
+    "p95": 304.1,
+    "max": 358.8
+  },
+  "settle_ms": {
+    "n": 20,
+    "min": 112.8,
+    "median": 125.7,
+    "p95": 234.7,
+    "max": 249.1
+  },
+  "end_to_end_ms": {
+    "n": 20,
+    "min": 238.0,
+    "median": 385.3,
+    "p95": 497.0,
+    "max": 518.3
+  },
+  "total_s": 8.3
+}

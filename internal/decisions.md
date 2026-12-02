@@ -91,3 +91,22 @@ Consequences: nav stays lowercase; footer is the one uppercase surface.
 Rationale: count-up rendered 0 before intersection (bad screenshots, bad no-JS), and the numbers are
 evidence, not decoration.
 Consequences: ledger figures render immediately; motion lives in the scene, reveal and stage changes.
+
+**D22 · 2026-12-02 · Invoices must pass `hash_algorithm: "sha256"` · accepted**
+Rationale: the default algorithm is not SHA-256; settle returns "Hash mismatch" with a SHA-256
+preimage. Verified on v0.10.1.
+Consequences: every `new_invoice` in the backend wrapper sets it explicitly; preimages are SHA-256.
+
+**D23 · 2026-12-02 · Refunds use `cancel_invoice` on a Received hold invoice · accepted**
+Rationale: it works on v0.10.1 despite CLI help saying Open-only; invoice -> Cancelled and payer
+payment -> Failed in ~284ms with exact balance restore.
+Consequences: no need to wait for 16h HTLC expiry; the escrow engine has a fast refund path.
+
+**D24 · 2026-12-02 · Receiver invoice is the escrow state source of truth · accepted**
+Rationale: after settle the receiver is Paid while the payer can remain Inflight for ~1s.
+Consequences: indexer subscribes to invoice/payment state; UI shows receiver-state; payer status is
+a receipt, not the trigger.
+
+**D25 · 2026-12-02 · Local 3-node topology validated · accepted**
+Rationale: 400 CKB routable, restart-safe, 0.1% fee, no public LSP dependency.
+Consequences: backend can target a private relay node; production worker runs its own node.

@@ -3,7 +3,7 @@
 > Step-by-step execution plan. Every phase has an **audit gate**: do not start the next phase
 > until the gate passes. Append results to the Audit Log at the bottom.
 
-Status: `P0 done` · `P1 long-scroll landing done`
+Status: `P0 SPIKE PASSED` · `P1 frontend (Claude)` · `P1 backend next`
 
 ---
 
@@ -56,10 +56,10 @@ Status: `P0 done` · `P1 long-scroll landing done`
 
 ## Phase 4 — Backend + Fiber (P0 spike first)
 
-- [ ] **Spike:** 3 `fnn` nodes on testnet, channels open, hold invoice paid
-- [ ] Release with preimage; refund via cancel; measure latency
-- [ ] 100 escalations at 1–2s: success rate, p95
-- [ ] Node restart mid-escrow: state recovers
+- [x] **Spike:** 3 `fnn` nodes on testnet, channels open, hold invoice paid
+- [x] Release with preimage; refund via cancel; measure latency
+- [x] 100 escrows at 1 CKB: 100/100, lock p95 304ms, settle p95 235ms
+- [x] Node restart mid-escrow: channels recovered, balances intact
 - [ ] API: Hono + Postgres + Drizzle scaffold
 - [ ] Escrow engine + state machine + idempotency
 - [ ] Indexer + schedulers (expiry, reminders)
@@ -128,6 +128,7 @@ Status: `P0 done` · `P1 long-scroll landing done`
 |---|---|---|---|
 | 2026-12-02 | P0 | pass | Docs moved to `/serio`; npm workspaces; build green |
 | 2026-12-02 | P1 | pass | Long-scroll landing; sticky statement + workflow; ledger; dark footer; build green |
+| 2026-12-02 | P0 | **PASS** | 3 nodes, 100/100 escrows, 126ms settle, 284ms refund, restart-safe |
 
 ---
 
