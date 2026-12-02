@@ -65,3 +65,9 @@ python3 infra/fiber/scripts/spike.py refund --count 5
 - Drive escrow state from the **receiver invoice**, not the payer payment.
 - `list_channels` needs `params: [{}]`.
 - Never commit `nodes/` or `.env`.
+
+Stop everything:
+
+```bash
+./infra/fiber/scripts/stop-all.sh
+```
