@@ -18,7 +18,10 @@ sequence — never with paragraphs.
 | Each support line | 10 |
 | Each mono label | 4 |
 | Footer columns | 3 items each |
-| **Whole page** | **≈150, hard ceiling 180** |
+| **Prose (headline, sub, support)** | **≤150** |
+| **Total tokens incl. data, labels, links** | **≤240** |
+
+Data labels, table values and footer links are not prose and do not count toward the 150.
 
 No paragraphs. No feature grid. No testimonials. No FAQ. No pricing table. No "why us".
 

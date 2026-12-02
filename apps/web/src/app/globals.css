@@ -1160,6 +1160,76 @@ p {
   color: var(--paper);
 }
 
+/* ---------- secondary pages ---------- */
+
+.page {
+  padding: clamp(72px, 10vw, 120px) 0;
+}
+
+.page h1 {
+  font-size: clamp(40px, 6vw, 72px);
+  font-weight: 400;
+  line-height: 1;
+  letter-spacing: -0.035em;
+  margin-bottom: 20px;
+  text-wrap: balance;
+}
+
+.back {
+  display: inline-block;
+  margin-bottom: 32px;
+  font-family: var(--font-mono), monospace;
+  font-size: 12px;
+  color: var(--muted);
+  text-decoration: none;
+}
+
+.back:hover {
+  text-decoration: underline;
+}
+
+.doors {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--gap);
+  margin-top: 32px;
+}
+
+.door {
+  display: block;
+  padding: 24px;
+  border: 1px solid var(--line);
+  background: var(--paper);
+  text-decoration: none;
+  transition: background-color 180ms linear;
+}
+
+.door:hover {
+  background: var(--mist);
+}
+
+.door h2 {
+  font-size: 24px;
+  font-weight: 400;
+  letter-spacing: -0.025em;
+  margin-bottom: 8px;
+}
+
+.door p {
+  font-size: 14px;
+  color: var(--muted);
+  margin-bottom: 20px;
+}
+
+.step-n {
+  display: block;
+  margin-bottom: 18px;
+  font-family: var(--font-mono), monospace;
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}
+
 /* ---------- motion ---------- */
 
 .reveal {
@@ -1295,6 +1365,10 @@ p {
   .ledger-table th:last-child,
   .ledger-table td:last-child {
     display: none;
+  }
+
+  .doors {
+    grid-template-columns: 1fr;
   }
 
   .footer-cols {
