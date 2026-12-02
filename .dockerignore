@@ -1,0 +1,11 @@
+node_modules
+.git
+.gitignore
+apps/web/src
+apps/web/public
+apps/web/.next
+apps/web/e2e
+infra
+internal
+internal/refs
+*.log

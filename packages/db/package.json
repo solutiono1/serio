@@ -8,9 +8,11 @@
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.6.1",
-    "drizzle-orm": "^0.45.4"
+    "drizzle-orm": "^0.45.4",
+    "pg": "^8.23.1"
   },
   "devDependencies": {
-    "typescript": "^5"
+    "typescript": "^5",
+    "@types/pg": "^8.23.1"
   }
 }

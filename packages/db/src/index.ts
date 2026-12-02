@@ -1,5 +1,10 @@
 import { PGlite } from "@electric-sql/pglite";
-import { drizzle } from "drizzle-orm/pglite";
+import { drizzle as drizzlePglite } from "drizzle-orm/pglite";
+import {
+  drizzle as drizzlePostgres,
+  type NodePgDatabase,
+} from "drizzle-orm/node-postgres";
+import { Pool } from "pg";
 import { mkdirSync } from "node:fs";
 import { dirname } from "node:path";
 import * as schema from "./schema";
@@ -107,17 +112,46 @@ CREATE INDEX IF NOT EXISTS idx_escrows_state ON escrows(state);
 CREATE INDEX IF NOT EXISTS idx_events_entity ON events(entity, entity_id);
 `;
 
+const connectionString = process.env.DATABASE_URL;
 const dataDir = process.env.PGLITE_DIR ?? ".data/pglite";
-mkdirSync(dirname(dataDir), { recursive: true });
-export const pg = new PGlite(dataDir);
-export const db = drizzle(pg, { schema });
+
+let pool: Pool | null = null;
+let pglite: PGlite | null = null;
+
+if (connectionString) {
+  pool = new Pool({
+    connectionString,
+    ssl: { rejectUnauthorized: false },
+    max: 5,
+  });
+} else {
+  mkdirSync(dirname(dataDir), { recursive: true });
+  pglite = new PGlite(dataDir);
+}
+
+/**
+ * Drizzle over Neon/Postgres when DATABASE_URL is set, PGlite otherwise.
+ * The runtime API is identical; the cast keeps one type at the call sites.
+ */
+export const db: NodePgDatabase<typeof schema> = (pool
+  ? drizzlePostgres(pool, { schema })
+  : drizzlePglite(pglite!, { schema })) as unknown as NodePgDatabase<
+  typeof schema
+>;
 
 let migrated = false;
 
 export async function migrate(): Promise<void> {
   if (migrated) return;
-  await pg.exec(DDL);
+  if (pool) await pool.query(DDL);
+  else await pglite!.exec(DDL);
   migrated = true;
 }
 
+export async function closeDb(): Promise<void> {
+  if (pool) await pool.end();
+  else await pglite?.close();
+}
+
+export { pool, pglite };
 export * from "./schema";
