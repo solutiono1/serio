@@ -138,9 +138,9 @@ export default function Scene() {
       ctx.save();
       ctx.globalAlpha = alpha;
       for (let i = 0; i < count; i += 1) {
-        const y = cy - i * 4;
+        const y = cy - i * 5;
         ctx.beginPath();
-        ctx.ellipse(cx, y, 7, 3.4, 0, 0, Math.PI * 2);
+        ctx.ellipse(cx, y, 9, 4.2, 0, 0, Math.PI * 2);
         ctx.fillStyle = i === 0 ? "#c99a3a" : "#e0b95c";
         ctx.fill();
         ctx.strokeStyle = "rgba(90,60,10,0.35)";
@@ -148,6 +148,46 @@ export default function Scene() {
         ctx.stroke();
       }
       ctx.restore();
+    }
+
+    function drawVault(cx: number, cy: number) {
+      const s = 13;
+      const hgt = 11;
+      // left face
+      ctx.beginPath();
+      ctx.moveTo(cx - s, cy - s * 0.5);
+      ctx.lineTo(cx, cy);
+      ctx.lineTo(cx, cy + hgt);
+      ctx.lineTo(cx - s, cy - s * 0.5 + hgt);
+      ctx.closePath();
+      ctx.fillStyle = "#2b302c";
+      ctx.fill();
+      ctx.strokeStyle = "rgba(8,10,9,0.5)";
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      // right face
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      ctx.lineTo(cx + s, cy - s * 0.5);
+      ctx.lineTo(cx + s, cy - s * 0.5 + hgt);
+      ctx.lineTo(cx, cy + hgt);
+      ctx.closePath();
+      ctx.fillStyle = "#3d443f";
+      ctx.fill();
+      ctx.stroke();
+      // top
+      ctx.beginPath();
+      ctx.moveTo(cx, cy - s);
+      ctx.lineTo(cx + s, cy - s * 0.5);
+      ctx.lineTo(cx, cy);
+      ctx.lineTo(cx - s, cy - s * 0.5);
+      ctx.closePath();
+      ctx.fillStyle = "#151816";
+      ctx.fill();
+      ctx.stroke();
+      // slot
+      ctx.fillStyle = "rgba(255,255,255,0.75)";
+      ctx.fillRect(cx - 2, cy - s * 0.66, 4, 2);
     }
 
     function draw() {
@@ -173,18 +213,37 @@ export default function Scene() {
       const vault = project(VAULT[0], VAULT[1]);
       const worker = project(WORKER[0], WORKER[1]);
 
+      drawVault(vault.x, vault.y - 22);
+
+      // route the eye from vault to worker before the coin moves
+      ctx.save();
+      ctx.setLineDash([2, 6]);
+      ctx.strokeStyle = "rgba(8,10,9,0.28)";
+      ctx.lineWidth = 1.25;
+      ctx.beginPath();
+      ctx.moveTo(vault.x + 16, vault.y - 10);
+      ctx.quadraticCurveTo(
+        (vault.x + worker.x) / 2,
+        Math.min(vault.y, worker.y) - 84,
+        worker.x,
+        worker.y - 6,
+      );
+      ctx.stroke();
+      ctx.restore();
+
       if (progress <= 0) {
-        drawStack(vault.x, vault.y - 10, 3, 1);
+        drawStack(vault.x + 18, vault.y - 4, 3, 1);
       } else if (progress < 1) {
-        drawStack(vault.x, vault.y - 10, 2, 0.35);
+        drawStack(vault.x + 18, vault.y - 4, 2, 0.55);
         const x = vault.x + (worker.x - vault.x) * progress;
         const y =
           vault.y +
           (worker.y - vault.y) * progress -
           Math.sin(Math.PI * progress) * 34;
-        drawStack(x, y - 10, 1, 1);
+        drawStack(x, y - 12, 1, 1);
       } else {
-        drawStack(worker.x, worker.y - 10, 1, 1);
+        drawStack(vault.x + 18, vault.y - 4, 2, 0.55);
+        drawStack(worker.x, worker.y - 12, 2, 1);
       }
     }
 
