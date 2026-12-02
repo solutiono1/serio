@@ -96,7 +96,7 @@ sequenceDiagram
 | Web | Next.js 16 (App Router), React 19, TypeScript, Tailwind v4 | Matches Float; Next 14 EOL/CVE |
 | Motion | GSAP + native canvas | Reference site uses canvas + scroll/pointer motion |
 | API | Hono on Node 22, Railway | Long-lived node RPC + payment loop; typed RPC |
-| DB | Postgres + Drizzle | Relational deal state; migrations; read cache |
+| DB | Postgres + Drizzle (PGlite in dev) | Same SQL locally and in production |
 | Fiber | `fnn` v0.10.1 (evaluate v0.11.0-rc2) | Stable; rc2 adds hosted LSP |
 | Nodes | 3 × `fnn` on Railway + volumes | Liquidity control, multi-hop, no public LSP |
 | Indexer | Node worker + Fiber pubsub/poll | Payment ledger + escrow expiry |
@@ -260,3 +260,12 @@ Secrets: `FIBER_RPC_URL_*`, `FIBER_SECRET_KEY_PASSWORD`, `DATABASE_URL`, `SESSIO
 | Preimage sealed key lost | Escrow cannot settle → auto-refund path; documented |
 | Railway volume lost | Node identity lost → channels unrecoverable; daily backup to object storage |
 | Clock skew | Use node timestamps; never trust client time for expiry |
+
+## 14. Implemented API (v1)
+
+`apps/api` exposes the escrow, credential and claim surface in `internal/api.md`. The escrow
+engine lives in `apps/api/src/services/escrow.ts`; the indexer polls the receiver invoice every
+second and publishes SSE. PGlite persists to `apps/api/.data/pglite` in dev; production uses
+Postgres through `@serio/db`.
+
+End-to-end test: `npm run api:test` (real Fiber testnet payments). Last run: PASS.

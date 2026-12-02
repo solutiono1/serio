@@ -110,3 +110,67 @@ a receipt, not the trigger.
 **D25 · 2026-12-02 · Local 3-node topology validated · accepted**
 Rationale: 400 CKB routable, restart-safe, 0.1% fee, no public LSP dependency.
 Consequences: backend can target a private relay node; production worker runs its own node.
+
+**D26 · 2026-12-02 · Wallet connect uses `@joyid/ckb` directly, not `@ckb-ccc/connector-react` · accepted**
+Rationale: the full CCC connector bundle pulls every supported chain's wallet (Bitcoin, Nostr,
+EVM) and resolved to 22 high-severity transitive vulnerabilities (`elliptic`, `ws` DoS) in this
+lockfile. `@joyid/ckb` alone covers D11's primary wallet and resolves to 3 low-severity findings,
+all from `@nervosnetwork/ckb-sdk-utils`'s `elliptic` dependency — an accepted, ecosystem-wide risk
+present in effectively every CKB SDK consumer, confirmed via `npm audit --json`.
+Consequences: generic CCC wallet support (OKX, UTXO Global, etc.) is deferred; add it later as its
+own scoped dependency if a judge or user actually needs a non-JoyID wallet.
+
+**D27 · 2026-12-02 · Client-only session + deal store until the backend exists · accepted**
+Rationale: `auth.createPasskeyIdentity`, `auth.connectWallet`, `auth.session` and `projects.create`
+(architecture.md §6) aren't built. Onboarding and the app shell need somewhere to hold identity
+and draft deals now, without inventing fake accounts or balances.
+Consequences: `localStorage`-backed `session` and `deals` modules in `apps/web/src/lib/`. **Not a
+security boundary** — the `/app/*` guard is a client-side redirect only, trivially bypassed by
+editing storage. Every milestone created this way is capped at the `draft` escrow state; fund/
+approve/reject stay disabled in the UI rather than faking a lock. Replace both modules' callers
+with the real API once Phase 4 ships; do not build more on top of them as if they were durable.
+
+**D28 · 2026-12-02 · Icon system: full 2D/3D icons, in the existing isometric-cube language, not a generic pack · accepted**
+Rationale: `design.md`'s "no icon soup" rule was verified against Day One (badges are text/mono
+labels, confirmed via live CSS — no icon glyphs anywhere). The user explicitly asked for a full
+2D/3D icon system anyway, overriding that rule on purpose (not a silent scope cut — flagged and
+confirmed via `AskUserQuestion`). Day One's own "3D" feeling comes entirely from flat isometric
+geometry (skewed pseudo-element bevels on `.raised-face`, verified live) and hard-edged shadows,
+never gradients or glow — so a generic glossy/skeuomorphic 3D icon pack would reintroduce exactly
+the "glow" problem the user separately asked to avoid when mining `designs.here`.
+Consequences: icons are a small bespoke set built in the same isometric-cube visual grammar
+(flat-shaded extrusions, `--ink`/`--mist`/`--signal`/`--lock` palette, no gradients/glow/bevel
+softness) rather than an imported library. `design.md`'s "no icon soup" line needs updating once
+the set exists, scoped to "no decorative icons outside this set."
+
+**D29 · 2026-12-02 · designs.here mined for structure only, not visual treatment · accepted**
+Rationale: its dominant style (dithered/glow heroes, gradient buttons, bento cards) is the direct
+opposite of the pinned "no gradients/glows/rounded cards" rule. Its underlying layout patterns
+(dashboard sidebar, status island, sign-in card, side nav) are reusable independent of that skin.
+Consequences: reference its structure/information-architecture only; never copy its gradient/glow
+surface treatment into Serio.
+
+**D26 · 2026-12-02 · PGlite for local/dev, real Postgres in production · accepted**
+Rationale: no Postgres or Docker on this host; PGlite is real Postgres in WASM with the same schema.
+Consequences: `@serio/db` owns the driver; production switches `DATABASE_URL`/driver only.
+
+**D27 · 2026-12-02 · Preimages sealed with AES-256-GCM · accepted**
+Rationale: the coordinator must hold the release secret without storing it in plaintext.
+Consequences: `PREIMAGE_SEAL_KEY` is required; unsealed only inside approve.
+
+**D28 · 2026-12-02 · Escrow state driven by the receiver invoice · accepted**
+Rationale: payer status lags ~1s; the invoice is the settlement truth (D24).
+Consequences: indexer polls `get_invoice`; payer `get_payment` only updates the receipt row.
+
+**D29 · 2026-12-02 · Dev session auth now, passkey later · accepted**
+Rationale: the backend needs an auth seam for the frontend without blocking on WebAuthn.
+Consequences: `/v1/dev/session` is dev-only; swap for passkey before any public deploy.
+
+**D30 · 2026-12-02 · Claims are 32-byte single-use tokens, SHA-256 stored · accepted**
+Rationale: workers without accounts need a safe link; the DB never stores the raw token.
+Consequences: 7-day TTL; redeem assigns `worker_id`; reuse returns 409.
+
+**D31 · 2026-12-02 · Sandbox pay endpoint for the demo · accepted**
+Rationale: judges must run the full flow without a wallet install; the API drives the client node.
+Consequences: `POST /v1/escrows/:id/pay` is gated by `SANDBOX_PAY`; production pays from the
+client's own node.

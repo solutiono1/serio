@@ -10,7 +10,10 @@
     "build": "npm --workspace @serio/web run build",
     "start": "npm --workspace @serio/web run start",
     "lint": "npm --workspace @serio/web run lint",
-    "shots": "node scripts/shots.mjs"
+    "shots": "node scripts/shots.mjs",
+    "api:dev": "npm --workspace @serio/api run dev",
+    "api:start": "npm --workspace @serio/api run start",
+    "api:test": "npm --workspace @serio/api run test:e2e"
   },
   "engines": {
     "node": ">=22"

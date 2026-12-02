@@ -1,0 +1,240 @@
+import { Hono } from "hono";
+import { cors } from "hono/cors";
+import { streamSSE } from "hono/streaming";
+import { sql } from "drizzle-orm";
+import { z } from "zod";
+import { db } from "@serio/db";
+import { config } from "./config";
+import { FiberError, fiber } from "./fiber";
+import { createSession, requireUser, type AppEnv } from "./auth";
+import { subscribe } from "./sse";
+import {
+  approveMilestone,
+  createProject,
+  deliverMilestone,
+  EscrowError,
+  fundMilestone,
+  getEscrow,
+  getProject,
+  listProjects,
+  payEscrow,
+  rejectMilestone,
+  syncEscrow,
+} from "./services/escrow";
+import {
+  issueCredential,
+  listCredentials,
+  verifyCredential,
+} from "./services/credential";
+import { createClaim, previewClaim, redeemClaim } from "./services/claim";
+
+export const app = new Hono<AppEnv>();
+
+app.use(
+  "*",
+  cors({
+    origin: [
+      "http://localhost:3000",
+      "http://127.0.0.1:3000",
+      process.env.WEB_ORIGIN ?? "http://localhost:3000",
+    ],
+    allowHeaders: ["Content-Type", "Authorization"],
+    allowMethods: ["GET", "POST", "OPTIONS"],
+  }),
+);
+
+async function body(c: { req: { json: () => Promise<unknown> } }) {
+  try {
+    return await c.req.json();
+  } catch {
+    throw new EscrowError("invalid JSON body", 400);
+  }
+}
+
+function parse<T>(schema: z.ZodType<T>, value: unknown): T {
+  const result = schema.safeParse(value);
+  if (!result.success) {
+    throw new EscrowError(
+      result.error.issues
+        .map((issue) => `${issue.path.join(".") || "body"}: ${issue.message}`)
+        .join("; "),
+      400,
+    );
+  }
+  return result.data;
+}
+
+const sessionSchema = z.object({
+  handle: z.string().min(2).max(64),
+  role: z.enum(["client", "worker", "lender"]).optional(),
+});
+
+const milestoneSchema = z.object({
+  title: z.string().min(1).max(120),
+  amount: z.string().regex(/^\d+$/, "amount is shannons (digits only)"),
+});
+
+const projectSchema = z.object({
+  title: z.string().min(1).max(120),
+  workerHandle: z.string().min(2).max(64).optional(),
+  currency: z.literal("CKB").optional(),
+  milestones: z.array(milestoneSchema).min(1).max(10),
+});
+
+const periodSchema = z.object({
+  from: z.string().refine((value) => !Number.isNaN(Date.parse(value)), "invalid from"),
+  to: z.string().refine((value) => !Number.isNaN(Date.parse(value)), "invalid to"),
+});
+
+const claimSchema = z.object({ escrowId: z.string().uuid() });
+
+app.get("/health", async (c) => {
+  let dbUp = false;
+  try {
+    await db.execute(sql`select 1`);
+    dbUp = true;
+  } catch {
+    dbUp = false;
+  }
+  const probe = async (url: string) => {
+    try {
+      const info = await fiber.nodeInfo(url);
+      return { ok: true, version: info.version, pubkey: info.pubkey };
+    } catch (error) {
+      return { ok: false, error: (error as Error).message };
+    }
+  };
+  const [client, worker] = await Promise.all([
+    probe(config.clientRpc),
+    probe(config.workerRpc),
+  ]);
+  return c.json({
+    ok: dbUp && client.ok && worker.ok,
+    db: dbUp,
+    nodes: { client, worker },
+    sandboxPay: config.sandboxPay,
+  });
+});
+
+app.post("/v1/dev/session", async (c) => {
+  const input = parse(sessionSchema, await body(c));
+  const session = await createSession(input.handle, input.role ?? "client");
+  return c.json(session);
+});
+
+app.get("/v1/me", requireUser, (c) => c.json(c.get("user")));
+
+app.post("/v1/projects", requireUser, async (c) => {
+  const input = parse(projectSchema, await body(c));
+  const project = await createProject(c.get("user"), input);
+  return c.json(project, 201);
+});
+
+app.get("/v1/projects", requireUser, async (c) => {
+  return c.json(await listProjects(c.get("user")));
+});
+
+app.get("/v1/projects/:id", requireUser, async (c) => {
+  return c.json(await getProject(c.get("user"), c.req.param("id")));
+});
+
+app.post("/v1/milestones/:id/fund", requireUser, async (c) => {
+  return c.json(await fundMilestone(c.get("user"), c.req.param("id")));
+});
+
+app.post("/v1/escrows/:id/pay", requireUser, async (c) => {
+  return c.json(await payEscrow(c.get("user"), c.req.param("id")));
+});
+
+app.get("/v1/escrows/:id", requireUser, async (c) => {
+  return c.json(await syncEscrow(c.req.param("id")));
+});
+
+app.post("/v1/escrows/:id/sync", requireUser, async (c) => {
+  return c.json(await syncEscrow(c.req.param("id")));
+});
+
+app.post("/v1/escrows/:id/deliver", requireUser, async (c) => {
+  return c.json(await deliverMilestone(c.get("user"), c.req.param("id")));
+});
+
+app.post("/v1/escrows/:id/approve", requireUser, async (c) => {
+  return c.json(await approveMilestone(c.get("user"), c.req.param("id")));
+});
+
+app.post("/v1/escrows/:id/reject", requireUser, async (c) => {
+  return c.json(await rejectMilestone(c.get("user"), c.req.param("id")));
+});
+
+app.get("/v1/escrows/:id/events", requireUser, async (c) => {
+  const id = c.req.param("id");
+  await getEscrow(id); // 404 before opening the stream
+
+  return streamSSE(c, async (stream) => {
+    const write = async (type: string, data: unknown) => {
+      try {
+        await stream.writeSSE({ event: type, data: JSON.stringify(data) });
+      } catch {
+        // client disconnected
+      }
+    };
+
+    const unsubscribe = subscribe(id, (event) => {
+      void write(event.type, event.data);
+    });
+    await write("snapshot", await getEscrow(id));
+
+    await new Promise<void>((resolve) => {
+      const abort = () => {
+        unsubscribe();
+        resolve();
+      };
+      if (c.req.raw.signal.aborted) abort();
+      else c.req.raw.signal.addEventListener("abort", abort, { once: true });
+    });
+  });
+});
+
+app.post("/v1/income", requireUser, async (c) => {
+  const input = parse(periodSchema, await body(c));
+  return c.json(
+    await issueCredential(c.get("user"), input.from, input.to),
+    201,
+  );
+});
+
+app.get("/v1/income", requireUser, async (c) => {
+  return c.json(await listCredentials(c.get("user")));
+});
+
+app.get("/verify/:id", async (c) => {
+  const result = await verifyCredential(c.req.param("id"));
+  if (!result) return c.json({ error: "credential not found" }, 404);
+  return c.json(result);
+});
+
+app.post("/v1/claims", requireUser, async (c) => {
+  const input = parse(claimSchema, await body(c));
+  return c.json(await createClaim(c.get("user"), input.escrowId), 201);
+});
+
+app.get("/v1/claims/:token", async (c) => {
+  return c.json(await previewClaim(c.req.param("token")));
+});
+
+app.post("/v1/claims/:token/redeem", requireUser, async (c) => {
+  return c.json(await redeemClaim(c.get("user"), c.req.param("token")));
+});
+
+app.notFound((c) => c.json({ error: "not found" }, 404));
+
+app.onError((error, c) => {
+  if (error instanceof EscrowError) {
+    return c.json({ error: error.message }, error.status as 400);
+  }
+  if (error instanceof FiberError) {
+    return c.json({ error: error.message, detail: error.detail ?? null }, 502);
+  }
+  console.error("[api]", error);
+  return c.json({ error: "internal error" }, 500);
+});

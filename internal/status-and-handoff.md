@@ -5,13 +5,174 @@
 
 ## Current
 
-- **Phase:** P0 complete -> P1 backend
-- **Branch:** none
+- **Phase:** P2/P3 frontend shells built (frontend-only) -> P1 backend still next
+- **Branch:** master (clean before this session's changes)
 - **Hosted:** none
-- **Blockers:** screenshot audit needs browser libs; CKBoost registration + faucet pending
-- **Next action:** P1 backend scaffold (Hono + Postgres + escrow engine)
+- **Blockers:** screenshot audit needs browser libs; CKBoost registration + faucet pending;
+  backend (Hono/Postgres/escrow engine) still not started — Phase 3's "real API data" gate
+  criterion is not met yet
+- **Next action:** visual polish pass on the screens below (user-requested, explicitly after
+  this session), then P1 backend scaffold
 
 ## Session log
+
+### 2026-12-02 — P1–P3 backend, escrow engine, credential, claim (agent)
+- Backend: `apps/api` (Hono + tsx), `packages/db` (PGlite + Drizzle, Postgres schema),
+  `packages/shared` (canonical JSON, SHA-256, ed25519, amount helpers).
+- Escrow engine: fund (hold invoice), sandbox pay, deliver, approve (settle), reject (cancel),
+  receiver-invoice-driven sync, SSE, sealed preimages (AES-256-GCM), audit events.
+- Credential: canonical JSON + ed25519 issue/verify; tamper rejected.
+- Claims: single-use token, public preview, redeem assigns worker.
+- E2E `npm run api:test`: PASS — 10 CKB locked/released, 5 CKB refunded, credential verified,
+  claim redeemed. Typecheck clean for shared/db/api.
+- API live on `:8787`; PGlite data at `apps/api/.data/pglite`.
+- Contract for the frontend: `internal/api.md`.
+- Next: Claude wires the web app to /v1; then Railway deploy + real Postgres.
+
+### 2026-12-02 — Day One deep study, button/icon system, Figma design system (agent)
+- Done: live Playwright study of `day-one-bvetf.sprites.app` (not just screenshots — extracted
+  actual computed CSS, custom properties, and DOM structure) confirmed every token in
+  `design.md` byte-for-byte, and found the real `.raised-link` mechanism is a skewed-bevel
+  isometric cube (`.raised-face` + `::before`/`::after`), not a box-shadow — `design.md` §3
+  corrected, and `apps/web/src/app/globals.css` + all 17 button call sites rewired to match
+  (verified 0px/5px/1px lift states visually, build green).
+- Done: new isometric-cube icon system (D28) — `apps/web/src/components/icons/` (`CubeIcon`
+  primitive + 10 semantic icons: locked/funded/released/refunded/pending/wallet/passkey/
+  milestone/credential/verify), wired into `EscrowBadge` and the `/start` doors. Verified at
+  160px render — geometry, marks and palette all read clean; no gradients/blur/radius.
+  `design.md` §§11–12 document the icon spec and the `designs.here` structure-only scope (D29).
+  Checked `designs.here` (now resolves — correct the "not valid" note from the earlier session);
+  it's a generic glow/gradient AI-SaaS component library, mined for layout ideas only per D29,
+  never its visual treatment.
+- Produced `internal/refs/day-one-reference-DESIGN.md` via `/davinci`, built from the verified
+  extraction above (real hex/timing, not visual guessing).
+- Figma: built "Serio Design System" (`xArfwKil2UrffLZ2QsXHSk`) — Foundations page done (19
+  color variables + 5 spacing variables + 8 text styles, all bound/verified, swatches +
+  specimen render correctly). Button component set created (8 variants: Primary/Secondary ×
+  Default/Hover/Pressed/Disabled) but **variants are stacked at (0,0), not yet grid-laid-out** —
+  mid-fix when the Starter plan's MCP tool-call limit hit.
+- **Blocked:** Figma's Starter-plan MCP rate limit stopped further `use_figma`/`get_screenshot`
+  calls this session (also hit the plan's 3-page cap earlier — file uses 3 pages: Foundations,
+  Components, Icons, not 5 as first planned). `whoami` still works; mutating calls don't.
+  Resume once the limit resets (or the plan is upgraded): fix the Button set's grid layout,
+  build the Badge component (states draft/funded/locked/delivered/released/refunded/expired),
+  and build the 10 icon cubes as real Figma vector components on the Icons page.
+- Decisions added: D26 (`@joyid/ckb` direct), D27 (client-only session, not a security
+  boundary), D28 (isometric icon system, not a generic pack), D29 (designs.here structure-only).
+- Next: resume the Figma build once unblocked; then the broader visual polish pass the user
+  asked for (this session covered the button/icon foundations of it, not the full pass).
+
+### 2026-12-02 — Figma rebuilt under new account; icon vectors blocked (agent)
+- User connected a new Figma account mid-session (handle "solution kanu", different team/org
+  from the one above). Old file `xArfwKil2UrffLZ2QsXHSk` is still sitting in the OLD account,
+  unfinished (Button variants stacked at 0,0) — abandoned in favor of a fresh file in the new
+  account; there is no "move file between accounts" tool available, so it was rebuilt, not moved.
+- New file: **"Serio Design System"**, `fileKey TU4SQrMaJKh1aeLbQkbukB`,
+  https://www.figma.com/design/TU4SQrMaJKh1aeLbQkbukB — 3 pages (Starter plan page cap):
+  Foundations, Components, Icons.
+- Done + verified by screenshot: Foundations (19 color vars, 5 spacing vars, 8 text styles,
+  swatch grid + type specimen all rendering correctly). Button component set (8 variants:
+  Primary/Secondary × Default/Hover/Pressed/Disabled) — grid-layout bug from the old-account
+  attempt fixed this time, confirmed via screenshot. EscrowBadge component set (7 states) —
+  confirmed via screenshot, correct colors/labels.
+- **Root cause found:** `vectorPaths` `data` wants **space**-separated coordinates
+  (`"M 0 60 C 30 10 ..."`, confirmed from `figma-use`'s own `plugin-api-patterns.md` example),
+  not comma-separated pairs (`"M 0,38.5 L 70,77"`, what the first attempt used) — that's exactly
+  why the parser choked at `,38.5`.
+- **Better fix than patching that, applied but not yet confirmed on canvas:** switched to
+  `figma.createNodeFromSvg(svgString)`, generating the SVG markup by porting the exact geometry
+  from `apps/web/src/components/icons/CubeIcon.tsx` (same constants: `RATIO=0.55, s=11, depth=7`,
+  same per-mark paths) straight into the script. This guarantees the Figma icons are pixel-exact
+  copies of the shipped code icons, and sidesteps the comma-vs-space bug entirely since
+  `createNodeFromSvg` parses full SVG (`polygon`/`circle`/`rect`/`line` attributes, not path `d`
+  strings). The call was sent but **hit the Starter plan's MCP rate limit again before any
+  evidence came back** — likely not a large per-day quota, closer to a handful of calls per
+  short window regardless of account. Unconfirmed whether it actually created the 10 icons.
+- Retried once more in the same session: `whoami` still answers (it's on a separate, lighter
+  quota), but `use_figma` hit the identical rate-limit error again immediately. This isn't a
+  "wait a few minutes" cooldown within a session — treat it as blocked until a genuinely later
+  session, or until the plan is upgraded.
+- **The fix is ready, just not executed.** Next session: call `whoami` once to sanity-check, then
+  send the exact `createNodeFromSvg` script from this entry verbatim (don't re-derive the
+  geometry) against `fileKey TU4SQrMaJKh1aeLbQkbukB`, page `1:3` (Icons), session via a fresh
+  `create_session` call. Confirm with one `get_screenshot` on the Icons page. Once that renders,
+  Foundations + Button + Badge + Icons = full agreed v1 scope, done — no further Figma design
+  decisions are pending, this is purely "run the already-correct script."
+
+### 2026-12-02 — Product screens on a Claude design canvas (agent)
+- The UI/UX itself now exists as a design canvas (the Figma-equivalent: live artboards on an
+  infinite canvas): **https://claude.ai/artifact/1YTBBmvfDitGKJBKidjacU** (private until shared).
+- 10 artboards, grouped on the canvas under Onboarding / The deal / Getting paid / Public
+  surfaces: Landing, Start (two doors, clickable through to the next screens), Identity created,
+  Dashboard, Deal room, New deal, Income proof, Public verification, Claim a payout, and
+  Dashboard at 390px.
+- Built against the Serio design system artifact, which is installed on the canvas
+  (`project/ds/serio/tokens.json` + a `designSystems` record), so its colours and text styles
+  show in the canvas's own Theme menu.
+- **These boards show the designed end state** — funded, locked, released, a valid credential,
+  real receipts with latency and fee. That is deliberate for a mockup and is flagged in a sticky
+  note on the canvas; the live app still stops every milestone at Draft until the escrow API
+  exists. Figures use the Maya persona from `prd.md` §2 and the real measured latencies from the
+  P0 spike (0.8s settle, 181ms lock, 284ms refund, 0.1% fee).
+- Flow links work between artboards (Start → Passkey → Dashboard → Deal room, Income → Verify),
+  so the canvas can be played as a clickable prototype.
+
+### 2026-12-02 — Design system moved off Figma into a Claude artifact (agent)
+- Figma stayed rate-limited on both accounts, so the design system was rebuilt as a **Claude
+  Design System artifact** instead — no third-party quota involved:
+  **https://claude.ai/artifact/Kmzg8BW88GrFpcSmdfBCjm** (private until shared from its Share menu).
+- Holds: `README.md` (brand book — voice, provenance, visual foundations, the isometric language,
+  icon rules, usage rules), `tokens.json` (19 colours with usage notes, 2 font families, 9 type
+  styles across 3 groups, 5 spacing steps, the single `radius-none`), and four components with
+  live previews — **Button** (the real face+skewed-bevel CSS, interactive: hover and press work in
+  the preview, plus pinned default/hover/pressed/disabled rows), **EscrowBadge** (all 7 states
+  plus an in-situ milestone row), **Icon Set** (all 10 cubes at 72px with usage notes, plus the
+  14px-in-a-badge case), and **Cover** (staggered isometric block composition, dot grain punched
+  out of the signal block).
+- All four previews were rendered locally in Firefox before publishing — no console errors, all
+  layouts clean.
+- This supersedes the Figma file as the canonical design-system reference. The partial Figma file
+  (`TU4SQrMaJKh1aeLbQkbukB`: foundations + Button + Badge, no icons) can stay as-is or be dropped;
+  nothing depends on it.
+
+### 2026-12-02 — Icon set applied across the app (agent)
+- While Figma stays blocked, extended the icon system's real usage per D28's "functional
+  glyphs only" rule: `EmptyState` now takes an optional `icon` prop. Wired `MilestoneIcon` into
+  the dashboard's "No deals yet" state, `CredentialIcon` into income's "Nothing to prove yet",
+  and `VerifyIcon` next to the `/verify/[id]` heading. Deliberately left `/app/deal/[id]`'s
+  "not found" and the activity-feed empty state, and `/claim/[token]`, without an icon — none of
+  the 10 map cleanly to those, and forcing one would violate the "never decorative" rule.
+- Verified: build green, no console errors, both 1440px and 390px render correctly (screenshots).
+- Next: resume the Figma icon script once the rate limit clears (script is final, see above).
+
+### 2026-12-02 — Phase 2 + 3 frontend shells (agent)
+- Done: installed `@joyid/ckb` (not the full CCC connector bundle — see D26); built
+  `/start/passkey` (real `navigator.credentials.create()` ceremony, PRF extension requested and
+  reported, honest error states) and `/start/connect` (real JoyID popup connect + `signChallenge`
+  + local `verifySignature`); client-only `session`/`deals` localStorage modules (D27, **not** a
+  security boundary) with a `useSession`/`useDeals` hook pair; `/app` layout with a session guard
+  + `AppTopBar`; rebuilt `/app` dashboard, `/app/new` (milestone form), `/app/deal/[id]` (deal
+  room with Fund/Approve disabled on purpose, not faked), `/app/income`, public `/verify/[id]`
+  and `/claim/[token]` shells; shared `EmptyState`/`ErrorNote`/`PendingNote`/`EscrowBadge`/
+  `StatTile`/`Eyebrow` primitives + matching CSS in `globals.css`.
+- Verified: `npm run build` green (TS strict, no `any`); every new route returns 200; walked the
+  full flow with Playwright Firefox against a second `next start` on :3001 (the :3000 instance
+  from a prior session was left running — this session's sandbox cannot kill processes, so it is
+  still serving the **old** build; restart it before relying on :3000) — `/app` with no session
+  redirects to `/start`, form validation errors render, a drafted project survives reload and
+  shows correctly on both the dashboard and the deal room, 390px layouts hold with no broken grid.
+- Not verified / can't verify headlessly: the actual passkey ceremony and its PRF result need a
+  real authenticator (Touch ID / Windows Hello / security key) — headless Firefox has none, so
+  `createPasskey()` just hangs on "Waiting for your device…". Someone with a real device should
+  run `/start/passkey` once and report whether `prfSupported` comes back true — that's 00-SESSION-
+  BRIEF.md open question #1.
+- Also installed globally (not Serio-specific): a `/davinci` personal skill at
+  `~/.claude/skills/davinci/` for reverse-engineering a design system from a reference image, at
+  the user's request — inspected before install (plain markdown, no scripts).
+- Next: visual/UI polish pass (user's explicit next step) on everything above, following
+  `internal/design.md`; then P1 backend scaffold so Phase 3's gate can actually be met.
+- Decisions added: D26 (JoyID direct, not full CCC bundle), D27 (client-only session/deals, not a
+  security boundary).
 
 ### 2026-12-02 — P0 Fiber spike PASSED (agent)
 - Topology: 3 fnn v0.10.1 nodes (client/relay/worker) on CKB testnet, both channels ChannelReady,

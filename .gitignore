@@ -12,3 +12,9 @@ next-env.d.ts
 # fiber spike local state
 infra/fiber/nodes/
 infra/fiber/.env
+
+# backend local state
+apps/api/.data/
+packages/db/.data/
+.data/
+apps/api/.env
