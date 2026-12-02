@@ -9,9 +9,13 @@
     "dev": "npm --workspace @serio/web run dev",
     "build": "npm --workspace @serio/web run build",
     "start": "npm --workspace @serio/web run start",
-    "lint": "npm --workspace @serio/web run lint"
+    "lint": "npm --workspace @serio/web run lint",
+    "shots": "node scripts/shots.mjs"
   },
   "engines": {
     "node": ">=22"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.65.2"
   }
 }

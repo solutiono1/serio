@@ -92,6 +92,8 @@ Status: `P0 done` · `P1 long-scroll landing done`
 
 ## Audit checklist (run at every gate)
 
+- [ ] `npm run shots` after every UI change; open `internal/refs/landing-hero.png` and `landing-mobile.png`
+
 **Money path**
 - [ ] No mocks; every balance/escrow/release/refund is real or labelled
 - [ ] Idempotency on every mutation

@@ -65,6 +65,17 @@
 - Testnet faucet (multiple addresses).
 - Domain.
 
+## Tooling notes
+
+- **Screenshots:** `npm run shots` (from repo root) renders hero, statement, workflow, ledger,
+  footer and mobile into `internal/refs/`. Uses Playwright **Firefox** because headless Chromium
+  cannot launch here: `libnspr4.so` / `libnss3.so` are missing from the system and there is no sudo.
+  The Firefox binary lives in `/home/solution/.cache/ms-playwright/firefox-1572/firefox/firefox`;
+  override with `SERIO_FIREFOX`.
+- **Never** burn time installing Chromium deps. Firefox is the audit path.
+- Server: `npm run build && npm start` (web on :3000). Restart `next start` after every rebuild or
+  you will serve a stale build with dead CSS chunk names (this happened once).
+
 ## Runbook (target)
 
 ```bash
