@@ -7,13 +7,25 @@
 
 - **Phase:** P0–P5 backend PASS; frontend wired to the real API end to end (P1–P3 gates met for
   real this time). P6 (ship) is next.
-- **Branch:** master
-- **Hosted:** none
-- **Blockers:** CKBoost registration + faucet still pending (user action). One backend gap found
+- **Branch:** main
+- **Hosted:** web bundle built (OpenNext), not deployed; API local :8787; Neon live
+- **Blockers:** Fly trial ended (card); Railway free-plan limit; Cloudflare wrangler not authenticated; node hosting undecided. CKBoost registration + faucet pending (user action). One backend gap found
   while wiring the UI — see "Backend gap" below, not yet fixed.
 - **Next action:** P6 — deploy, record the submission video, write the submission docs.
 
 ## Session log
+
+### 2026-12-03 — Neon + Cloudflare build + host blockers (agent)
+- Neon project `serio` created (`orange-shadow-18433953`, us-east-1, PG17); pooled URL + keys in
+  `apps/api/.env.neon.local` (gitignored, chmod 600). Full e2e passed against Neon.
+- Cloudflare: `npm run cf:build` produces `.open-next/worker.js`; wrangler is not authenticated and
+  the Cloudflare MCP no longer exposes token tools.
+- Fly: CLI authenticated as solutionkanu206128@gmail.com, but trial ended (card required).
+  Railway: free-plan limit; new account pending from user.
+- Added `npm run restart`, `npm run deploy:web`; corrected deploy docs to `API_ORIGIN`.
+- Rewrote README and added `docs/ARCHITECTURE.md`; refreshed `internal/refs` screenshots.
+- Next: pick backend host (Fly card / new Railway / local nodes + Cloudflare Tunnel), then Cloudflare
+  token, then deploy + smoke test.
 
 ### 2026-12-03 — Frontend wired to the real API end to end (agent)
 - Rebuilt `apps/web/src/lib/api.ts` as a typed client for `internal/api.md` — every request/

@@ -222,3 +222,14 @@ a visitor could hit from a real link.
 Consequences: the frontend treats any non-2xx on verify as "No credential with this id exists,"
 except a network failure (`status === 0`), which gets its own message. No backend error text
 reaches the page.
+
+**D42 · 2026-12-03 · Neon project `serio` for production data · accepted**
+Project `orange-shadow-18433953`, region `aws-us-east-1`, Postgres 17, database/role `serio`.
+Pooled connection and keys live in `apps/api/.env.neon.local` (gitignored). The full e2e was run
+against Neon and passed, so `pg` + pooled connections are validated. PGlite remains the offline
+fallback only.
+
+**D43 · 2026-12-03 · Backend host: Fly preferred, Railway fallback · pending**
+Fly CLI is authenticated but the trial ended (card required); Railway Free is at its provision
+limit. Options: add a card to Fly, use the new Railway account, or run API + nodes on this host
+behind a Cloudflare Tunnel for the demo. Decision blocked on the account, not the code.
