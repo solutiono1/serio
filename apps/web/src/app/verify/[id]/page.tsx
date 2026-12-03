@@ -104,10 +104,30 @@ export default function VerifyCredential() {
                   ed25519 · {valid ? "verified" : "failed"}
                 </dd>
               </div>
+              <div>
+                <dt>Anchored</dt>
+                <dd>
+                  {state.data.anchor ? (
+                    <a
+                      href={state.data.anchor.explorer}
+                      target="_blank"
+                      rel="noreferrer"
+                      style={{ color: "var(--signal)" }}
+                    >
+                      CKB cell · {state.data.anchor.confirmed ? "committed" : "pending"} ↗
+                    </a>
+                  ) : (
+                    "not anchored"
+                  )}
+                </dd>
+              </div>
             </div>
             <p style={{ fontSize: 13, color: "var(--muted)" }}>
               Issuer key {state.data.publicKey.slice(0, 10)}… · signed over the canonical payload.
               Individual payments are never part of a credential.
+              {state.data.anchor
+                ? " The digest is written into a CKB cell, so the record cannot be silently rewritten."
+                : ""}
             </p>
           </div>
         </>

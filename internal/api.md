@@ -10,8 +10,53 @@ POST /v1/dev/session   { "handle": "arif", "role": "client" | "worker" | "lender
 → { token, user }
 ```
 
-Send `Authorization: Bearer <token>`. Dev sessions replace passkey auth until the frontend
-integrates WebAuthn. Tokens live 24h.
+Send `Authorization: Bearer <token>`. Tokens live 24h.
+
+`POST /v1/dev/session` is a development seam and returns **403** when
+`ALLOW_DEV_SESSIONS=false` (the default when `NODE_ENV=production`). Production auth is passkeys.
+
+## Passkeys (WebAuthn)
+
+```
+POST /v1/auth/register/options  { "handle": "maya" }
+POST /v1/auth/register/verify   { "handle": "maya", "response": <attestation>, "name"?: "…" }
+POST /v1/auth/login/options     { "handle": "maya" }
+POST /v1/auth/login/verify      { "handle": "maya", "response": <assertion> }
+→ { token, user, session }
+
+GET    /v1/auth/session
+GET    /v1/auth/sessions                       // sessions for this user
+DELETE /v1/auth/sessions/:id                   // revoke one session
+POST   /v1/auth/wallet         { "wallet": "ckt1…" }
+```
+
+Challenges are single-use with a 5-minute TTL. Registration stores the COSE public key; every
+assertion is signature-checked and the counter persisted. A session is scoped to the credential that
+created it and can be bound to one wallet address.
+
+## Worker-owned node
+
+```
+GET    /v1/worker/node
+POST   /v1/worker/node   { "rpc": "http://127.0.0.1:8237" }   // worker only
+DELETE /v1/worker/node
+→ { node: { rpc, pubkey, ok } | null }
+```
+
+When registered, that worker's invoices, settlements and refunds execute against their node.
+Registration is worker-only; an unreachable node returns **502** and is not stored. Unregistering
+returns the worker to the bundled node.
+
+## Assets
+
+```
+GET /v1/assets
+→ [ { symbol: "CKB", decimals: 8, udt: null },
+    { symbol: "RUSD", decimals: 8, udt: { code_hash, hash_type, args } } ]
+```
+
+Project currency is `CKB` or `RUSD`. Invoices pass `udt_type_script` for RUSD. RUSD invoice
+creation works; settlement requires RUSD liquidity in the channel.
 
 ## Projects and milestones
 
@@ -94,6 +139,52 @@ POST /v1/claims/:token/redeem                        // authenticated worker
 ```
 
 Single-use, 7-day TTL. Redeeming assigns the project's `worker_id`.
+
+## Atomic FX swaps
+
+```
+POST /v1/fx/quotes   { "makerHandle": "maya", "fromAsset": "CKB", "toAsset": "RUSD",
+                       "fromAmount": "100000000" }
+→ { id, fromAsset, toAsset, fromAmount, toAmount, rate, expiresAt }
+
+POST /v1/fx/swaps    { "quoteId": "…" }
+→ { id, makerId, takerId, paymentHash, makerInvoice, takerInvoice, state:"open", … }
+
+GET  /v1/fx/swaps/:id                 // maker, taker only (else 403)
+POST /v1/fx/swaps/:id/fund            // either party; pays the leg they owe
+POST /v1/fx/swaps/:id/settle          // 409 until both legs are Received
+```
+
+Both invoices share one payment hash and one sealed preimage. Settlement is refused before both legs
+are funded, and is idempotent afterwards. Rates are operator-supplied (`FX_RATES`), not a feed.
+
+## Corridors and payouts
+
+```
+GET  /v1/corridors
+→ [ { code:"PH", country, currency, rate, feeBps, minCkb, maxCkb, etaMinutes, methods, partner } ]
+
+POST /v1/payouts/quote   { "corridor": "PH", "amountCkb": "1000000000" }
+→ { feeCkb, netCkb, localAmount, rate, indicative:true, expiresAt, … }
+
+POST /v1/payouts         { "corridor":"PH", "amountCkb":"…", "accountName":"…",
+                           "accountNumber":"…", "method":"bank"|"ewallet" }
+→ { payout: { state:"sandbox_queued", reference:"SBX-…", … }, quote }
+GET  /v1/payouts
+```
+
+Payouts are scoped to their owner. The only adapter is a sandbox; no licensed partner is connected.
+
+## Credential anchoring
+
+```
+GET  /v1/credentials/:id/anchor   // owner: digest to write on chain + current anchor
+POST /v1/credentials/:id/anchor   { "txHash": "0x…" }
+→ { credentialId, digest, anchor: { txHash, status, confirmed, explorer } }
+```
+
+`GET /verify/:id` includes `anchor` (or `null`). The API reads the transaction from CKB RPC and
+checks the data field against the digest before setting `confirmed`.
 
 ## Ops
 

@@ -1,6 +1,8 @@
 import { desc, eq } from "drizzle-orm";
 import { credentials, db, type Credential, type User } from "@serio/db";
 import {
+  canonicalize,
+  sha256Hex,
   signPayload,
   verifyPayload,
   type CredentialPayload,
@@ -16,6 +18,104 @@ export function formatCkb(shannons: string | bigint): string {
   return `${whole}.${fraction}`;
 }
 
+/** The value written on chain: SHA-256 over the canonical payload, signature and issuer key. */
+export function anchorDigest(row: Credential): string {
+  return sha256Hex(
+    canonicalize({
+      payload: row.payload,
+      signature: row.signature,
+      publicKey: row.publicKey,
+    }),
+  );
+}
+
+async function ckbRpc<T>(method: string, params: unknown[]): Promise<T> {
+  const response = await fetch(config.ckbRpcUrl, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ id: 1, jsonrpc: "2.0", method, params }),
+    signal: AbortSignal.timeout(15_000),
+  });
+  const data = (await response.json()) as { result?: T; error?: { message: string } };
+  if (data.error) throw new Error(`ckb ${method}: ${data.error.message}`);
+  if (data.result === undefined) throw new Error(`ckb ${method}: empty result`);
+  return data.result;
+}
+
+type CkbTransaction = {
+  transaction: { outputs_data: string[] };
+  tx_status: { status: string };
+};
+
+/** Read the anchor from chain and confirm the digest is in an output's data field. */
+export async function readAnchor(txHash: string) {
+  const tx = await ckbRpc<CkbTransaction>("get_transaction", [txHash]);
+  const digests = tx.transaction.outputs_data.map((data) => data.toLowerCase());
+  return {
+    txHash,
+    confirmed: tx.tx_status.status === "committed",
+    status: tx.tx_status.status,
+    digests,
+  };
+}
+
+/** The digest an operator must write on chain, plus the current anchor if any. */
+export async function anchorInfo(user: User, id: string) {
+  if (!isUuid(id)) throw new Error("credential not found");
+  const [row] = await db.select().from(credentials).where(eq(credentials.id, id)).limit(1);
+  if (!row) throw new Error("credential not found");
+  if (row.subjectId !== user.id) throw new Error("forbidden");
+  return { credentialId: row.id, digest: anchorDigest(row), anchor: await anchorOf(row) };
+}
+
+export async function anchorCredential(user: User, id: string, txHash: string) {
+  if (!isUuid(id)) throw new Error("credential not found");
+  const [row] = await db.select().from(credentials).where(eq(credentials.id, id)).limit(1);
+  if (!row) throw new Error("credential not found");
+  if (row.subjectId !== user.id) throw new Error("forbidden");
+
+  const digest = anchorDigest(row);
+  const chain = await readAnchor(txHash);
+  if (!chain.digests.includes(`0x${digest}`)) {
+    throw new Error("the transaction does not carry this credential's digest");
+  }
+
+  const [updated] = await db
+    .update(credentials)
+    .set({ anchorDigest: digest, anchorTx: txHash, anchoredAt: new Date() })
+    .where(eq(credentials.id, id))
+    .returning();
+
+  return {
+    credentialId: updated.id,
+    digest,
+    anchor: { txHash, confirmed: chain.confirmed, status: chain.status },
+  };
+}
+
+export async function anchorOf(row: Credential) {
+  if (!row.anchorTx) return null;
+  const digest = row.anchorDigest ?? anchorDigest(row);
+  try {
+    const chain = await readAnchor(row.anchorTx);
+    return {
+      digest,
+      txHash: row.anchorTx,
+      confirmed: chain.confirmed,
+      status: chain.status,
+      explorer: `${config.ckbExplorer}/transaction/${row.anchorTx}`,
+    };
+  } catch {
+    return {
+      digest,
+      txHash: row.anchorTx,
+      confirmed: false,
+      status: "unavailable",
+      explorer: `${config.ckbExplorer}/transaction/${row.anchorTx}`,
+    };
+  }
+}
+
 function view(row: Credential) {
   const payload = row.payload as CredentialPayload;
   return {
@@ -26,6 +126,9 @@ function view(row: Credential) {
     currency: row.currency,
     signature: row.signature,
     publicKey: row.publicKey,
+    anchorTx: row.anchorTx,
+    anchorDigest: row.anchorDigest,
+    anchoredAt: row.anchoredAt,
     createdAt: row.createdAt,
   };
 }
@@ -93,6 +196,7 @@ export async function verifyCredential(id: string) {
     signature: row.signature,
     publicKey: row.publicKey,
     issuedAt: row.createdAt,
+    anchor: await anchorOf(row),
   };
 }
 

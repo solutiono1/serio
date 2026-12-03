@@ -14,6 +14,7 @@ export default function NewProject() {
   const { session, ready } = useSession();
   const [title, setTitle] = useState("");
   const [workerHandle, setWorkerHandle] = useState("");
+  const [currency, setCurrency] = useState<"CKB" | "RUSD">("CKB");
   const [milestones, setMilestones] = useState<Draft[]>([{ title: "", amount: "" }]);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -58,6 +59,7 @@ export default function NewProject() {
       const project = await api.createProject(session!.token, {
         title: title.trim(),
         workerHandle: workerHandle.trim() || undefined,
+        currency,
         milestones: parsed,
       });
       router.push(`/app/deal/${project.id}`);
@@ -83,6 +85,21 @@ export default function NewProject() {
               onChange={(e) => setTitle(e.target.value)}
               placeholder="Landing page redesign"
             />
+          </div>
+
+          <div className="field">
+            <label htmlFor="currency">Asset</label>
+            <select
+              id="currency"
+              value={currency}
+              onChange={(e) => setCurrency(e.target.value as "CKB" | "RUSD")}
+            >
+              <option value="CKB">CKB — native</option>
+              <option value="RUSD">RUSD — testnet stablecoin</option>
+            </select>
+            <span className="field-hint">
+              The milestone amounts and the hold invoices are denominated in this asset.
+            </span>
           </div>
 
           <div className="field">
@@ -119,7 +136,7 @@ export default function NewProject() {
                     />
                   </div>
                   <div className="field">
-                    <label htmlFor={`m${idx}-amount`}>Amount (CKB)</label>
+                    <label htmlFor={`m${idx}-amount`}>Amount ({currency})</label>
                     <input
                       id={`m${idx}-amount`}
                       inputMode="decimal"
@@ -163,7 +180,7 @@ export default function NewProject() {
         <aside className="receipt">
           <div className="receipt-top">
             <span>Deal total</span>
-            <span>CKB</span>
+            <span>{currency}</span>
           </div>
           <div className="receipt-amount">{formatCkb(previewTotal)}</div>
           <div className="receipt-unit">across {milestones.length} milestone{milestones.length === 1 ? "" : "s"}</div>

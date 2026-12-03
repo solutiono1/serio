@@ -14,6 +14,7 @@ import {
   type User,
 } from "@serio/db";
 import {
+  assetFor,
   hexToBytes,
   randomHex,
   sha256Hex,
@@ -230,6 +231,21 @@ export async function listProjects(user: User) {
   return result;
 }
 
+/**
+ * The node that holds the worker's invoice. A worker who registered their own node gets invoices
+ * there; otherwise the bundled worker node is used. This is the worker-owned-node path: Serio never
+ * needs the worker's key, only their RPC.
+ */
+export async function workerRpcFor(workerId: string | null): Promise<string> {
+  if (!workerId) return config.workerRpc;
+  const [row] = await db
+    .select({ nodeRpc: users.nodeRpc })
+    .from(users)
+    .where(eq(users.id, workerId))
+    .limit(1);
+  return row?.nodeRpc ?? config.workerRpc;
+}
+
 export async function fundMilestone(user: User, milestoneId: string) {
   if (!isUuid(milestoneId)) throw new EscrowError("milestone not found", 404);
   const rows = await db
@@ -251,12 +267,15 @@ export async function fundMilestone(user: User, milestoneId: string) {
 
   const preimage = randomHex(32);
   const paymentHash = `0x${sha256Hex(hexToBytes(preimage))}`;
-  const invoice = await fiber.newInvoice(config.workerRpc, {
+  const workerRpc = await workerRpcFor(project.workerId);
+  const asset = assetFor(project.currency);
+  const invoice = await fiber.newInvoice(workerRpc, {
     amount: toHexAmount(milestone.amount),
     paymentHash,
     description: project.title,
     expirySeconds: SANDBOX_ITEM_EXPIRY_SECONDS,
     finalExpiryDeltaMs: SANDBOX_FINAL_EXPIRY_MS,
+    udtTypeScript: asset.udt,
   });
   const sealed = sealPreimage(preimage);
 
@@ -348,7 +367,7 @@ export async function approveMilestone(user: User, escrowId: string) {
   }
   const preimage = unsealPreimage(ctx.escrow);
   await fiber.settleInvoice(
-    config.workerRpc,
+    await workerRpcFor(ctx.project.workerId),
     ctx.escrow.paymentHash,
     `0x${preimage}`,
   );
@@ -367,7 +386,7 @@ export async function rejectMilestone(user: User, escrowId: string) {
   if (!["funded", "locked", "delivered"].includes(ctx.escrow.state)) {
     throw new EscrowError(`cannot reject in state ${ctx.escrow.state}`, 409);
   }
-  await fiber.cancelInvoice(config.workerRpc, ctx.escrow.paymentHash);
+  await fiber.cancelInvoice(await workerRpcFor(ctx.project.workerId), ctx.escrow.paymentHash);
   await db
     .update(escrows)
     .set({ state: "refunding" })
@@ -385,7 +404,7 @@ export async function syncEscrow(escrowId: string) {
 
   try {
     const invoice = await fiber.getInvoice(
-      config.workerRpc,
+      await workerRpcFor(ctx.project.workerId),
       ctx.escrow.paymentHash,
     );
     let next = ctx.escrow.state;

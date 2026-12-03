@@ -53,6 +53,8 @@ export default function AppHome() {
   if (!ready || !session) return null;
 
   const all = projects ?? [];
+  const currencies = new Set(all.map((project) => project.currency));
+  const unit = currencies.size === 1 ? all[0]?.currency ?? "CKB" : "mixed";
   const milestones = all.flatMap((p) => p.milestones);
   const locked = milestones.filter((m) => ["funded", "paying", "locked"].includes(m.state));
   const awaiting = milestones.filter((m) => m.state === "delivered");
@@ -77,17 +79,17 @@ export default function AppHome() {
         <StatTile
           label="Locked for you"
           value={projects ? formatCkb(sumShannons(locked.map((m) => m.amount))) : "—"}
-          unit="CKB"
+          unit={unit}
         />
         <StatTile
           label="Awaiting approval"
           value={projects ? formatCkb(sumShannons(awaiting.map((m) => m.amount))) : "—"}
-          unit="CKB"
+          unit={unit}
         />
         <StatTile
           label="Released"
           value={projects ? formatCkb(sumShannons(released.map((m) => m.amount))) : "—"}
-          unit="CKB"
+          unit={unit}
         />
         <StatTile label="Active deals" value={projects ? String(all.length) : "—"} />
       </div>
@@ -124,7 +126,7 @@ export default function AppHome() {
                     <Link href={`/app/deal/${project.id}`}>{project.title}</Link>
                   </td>
                   <td className="num">{project.milestones.length}</td>
-                  <td className="num">{formatCkb(project.totalAmount)} CKB</td>
+                  <td className="num">{formatCkb(project.totalAmount)} {project.currency}</td>
                   <td>
                     <EscrowBadge state={dealState(project)} />
                   </td>

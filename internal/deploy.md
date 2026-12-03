@@ -65,6 +65,8 @@ worker 033bec28…794a2
 | `CREDENTIAL_SIGNING_KEY` | 32-byte hex, ed25519 |
 | `FIBER_SECRET_KEY_PASSWORD` | passphrase for the node key files |
 | `SANDBOX_PAY` | `true` — the API pays from the client node |
+| `ALLOW_DEV_SESSIONS` | `true` for the judged demo; unset in a real deployment |
+| `FX_RATES` | optional JSON of indicative rates, e.g. `{"CKB-RUSD":"0.42"}` |
 | `WEB_ORIGIN` | `https://serio.iamsolution.dev` |
 | `CLIENT_RPC` | `http://127.0.0.1:8227` |
 | `WORKER_RPC` | `http://127.0.0.1:8247` |
@@ -75,6 +77,23 @@ worker 033bec28…794a2
 railway link -p serio -s api -e production
 railway up --ci -s api
 ```
+
+`/v1/dev/session` is disabled whenever `NODE_ENV=production` unless `ALLOW_DEV_SESSIONS=true`.
+The demo deployment sets it explicitly; a production deployment should not.
+
+### Anchoring a credential (operator)
+
+The signing key stays in the operator's `ckb-cli` keystore, never in the container:
+
+```bash
+CKB_KEYSTORE_PASSWORD=… node scripts/anchor-credential.mjs \
+  --api https://serio.iamsolution.dev/api \
+  --id <credential-id> --token <session-token> \
+  --from-account 0x<lock-arg> --to-address ckt1… --capacity 100
+```
+
+The script fetches the digest, sends `wallet transfer --to-data 0x<digest>`, then posts the tx hash;
+the API confirms it through CKB RPC before showing it as committed.
 
 `railway.json` intentionally has **no** `startCommand`; the Dockerfile `CMD` runs
 `serio-entrypoint`, which is what starts the nodes.

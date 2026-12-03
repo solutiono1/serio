@@ -13,6 +13,8 @@ export const users = pgTable("users", {
   id: uuid("id").primaryKey().defaultRandom(),
   handle: text("handle").notNull(),
   role: text("role").notNull().default("client"),
+  /** A worker's own Fiber node RPC. When set, invoices are created and settled there. */
+  nodeRpc: text("node_rpc"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 }, (table) => [uniqueIndex("users_handle_key").on(table.handle)]);
 
@@ -136,6 +138,11 @@ export const credentials = pgTable("credentials", {
   payload: jsonb("payload").notNull(),
   signature: text("signature").notNull(),
   publicKey: text("public_key").notNull(),
+  /** SHA-256 of the canonical credential document, the value written into a CKB cell. */
+  anchorDigest: text("anchor_digest"),
+  /** CKB transaction that carries the digest in an output's data field. */
+  anchorTx: text("anchor_tx"),
+  anchoredAt: timestamp("anchored_at", { withTimezone: true }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
@@ -172,3 +179,72 @@ export type Project = typeof projects.$inferSelect;
 export type Milestone = typeof milestones.$inferSelect;
 export type Escrow = typeof escrows.$inferSelect;
 export type Credential = typeof credentials.$inferSelect;
+
+/** Indicative FX quote. Rates are operator-supplied; this is not a market data feed. */
+export const fxQuotes = pgTable("fx_quotes", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  makerId: uuid("maker_id")
+    .notNull()
+    .references(() => users.id),
+  fromAsset: text("from_asset").notNull(),
+  toAsset: text("to_asset").notNull(),
+  fromAmount: text("from_amount").notNull(),
+  toAmount: text("to_amount").notNull(),
+  rate: text("rate").notNull(),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/**
+ * A two-leg swap. Both hold invoices carry the same payment hash, so the single preimage settles
+ * both legs. Settlement is idempotent and can be retried; there is no state where one side can
+ * take the other's funds without revealing the preimage.
+ */
+export const fxSwaps = pgTable("fx_swaps", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  quoteId: uuid("quote_id")
+    .notNull()
+    .references(() => fxQuotes.id),
+  makerId: uuid("maker_id")
+    .notNull()
+    .references(() => users.id),
+  takerId: uuid("taker_id")
+    .notNull()
+    .references(() => users.id),
+  fromAsset: text("from_asset").notNull(),
+  toAsset: text("to_asset").notNull(),
+  fromAmount: text("from_amount").notNull(),
+  toAmount: text("to_amount").notNull(),
+  paymentHash: text("payment_hash").notNull(),
+  preimageSealed: text("preimage_sealed").notNull(),
+  makerInvoice: text("maker_invoice").notNull(),
+  takerInvoice: text("taker_invoice").notNull(),
+  /** open → settling → settled | cancelled */
+  state: text("state").notNull().default("open"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  settledAt: timestamp("settled_at", { withTimezone: true }),
+});
+
+/** Off-ramp payout. The adapter is the partner boundary; only the sandbox adapter ships. */
+export const payouts = pgTable("payouts", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  userId: uuid("user_id")
+    .notNull()
+    .references(() => users.id),
+  corridor: text("corridor").notNull(),
+  amountCkb: text("amount_ckb").notNull(),
+  localCurrency: text("local_currency").notNull(),
+  localAmount: text("local_amount").notNull(),
+  rate: text("rate").notNull(),
+  feeBps: integer("fee_bps").notNull(),
+  feeCkb: text("fee_ckb").notNull(),
+  accountName: text("account_name").notNull(),
+  accountNumber: text("account_number").notNull(),
+  state: text("state").notNull().default("sandbox_queued"),
+  reference: text("reference").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export type FxQuote = typeof fxQuotes.$inferSelect;
+export type FxSwap = typeof fxSwaps.$inferSelect;
+export type Payout = typeof payouts.$inferSelect;

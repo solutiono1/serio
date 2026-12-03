@@ -140,7 +140,7 @@ export default function ClaimPayout() {
           </span>
           <h1>You&apos;ve been paid.</h1>
           <p className="lede" style={{ maxWidth: "42ch" }}>
-            {formatCkb(preview.amount)} CKB is waiting for you. One tap to claim it — no app, no
+            {formatCkb(preview.amount)} {preview.currency} is waiting for you. One tap to claim it — no app, no
             wallet to install first.
           </p>
 
@@ -175,7 +175,7 @@ export default function ClaimPayout() {
                 aria-disabled={claiming}
               >
                 <span className="raised-face">
-                  {claiming ? "Claiming…" : `Claim ${formatCkb(preview.amount)} CKB`}
+                  {claiming ? "Claiming…" : `Claim ${formatCkb(preview.amount)} ${preview.currency}`}
                 </span>
               </button>
 
@@ -199,7 +199,7 @@ export default function ClaimPayout() {
                 <span>Released</span>
               </div>
               <div className="receipt-amount">{formatCkb(preview.amount)}</div>
-              <div className="receipt-unit">CKB</div>
+              <div className="receipt-unit">{preview.currency}</div>
               <div className="receipt-rows">
                 <div>
                   <dt>For</dt>
