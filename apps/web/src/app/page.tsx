@@ -2,6 +2,7 @@ import Header from "@/components/Header";
 import Hero from "@/components/Hero";
 import Stack from "@/components/Stack";
 import Statement from "@/components/Statement";
+import ScreenMockup from "@/components/ScreenMockup";
 import Workflow from "@/components/Workflow";
 import Proof from "@/components/Proof";
 import Ledger from "@/components/Ledger";
@@ -19,14 +20,8 @@ export default function Home() {
         <Hero />
         <Stack />
 
-        <div className="band shell" aria-label="Stack">
-          <span>Nervos CKB · Fiber</span>
-          <span>Non-custodial</span>
-          <span>126ms median settle</span>
-          <span>Trust-minimised, not trustless</span>
-        </div>
-
         <Statement />
+        <ScreenMockup />
         <Workflow />
         <Proof />
         <Ledger />
