@@ -141,7 +141,10 @@ offer arbitrary script conditions inside a channel.
 
 - **Sealed preimages.** AES-256-GCM at rest; unsealed only inside the approve handler.
 - **Receiver invoice is the source of truth.** The payer status is a receipt.
-- **Auth.** `/v1/dev/session` is a development seam; passkey/WebAuthn replaces it before public use.
+- **Auth.** Passkeys are server-verified: the API issues the challenge, verifies the attestation,
+  stores the COSE public key and checks every assertion signature. Sessions are scoped to the
+  credential that created them and can be revoked. `/v1/dev/session` remains a development seam,
+  disabled with `ALLOW_DEV_SESSIONS=false`.
 - **No custom contracts.** Fiber's audited scripts secure the channels.
 - **Off-ramp.** A licensed partner in production; not in this MVP.
 - **Testnet only.** No real value is at risk.
@@ -215,21 +218,6 @@ channel state survives redeploys; node stores live on a Railway volume and the A
 ```
 
 Runbook, environment variables and the volume-seeding step: [internal/deploy.md](internal/deploy.md).
-
-## Roadmap
-
-Not built yet. In order, each step removing a piece of trust from the current design:
-
-1. **Passkey auth and scoped wallet sessions.** `/v1/dev/session` is a development seam. WebAuthn
-   replaces it, and each session is scoped to one wallet so a stolen token cannot move funds.
-2. **Worker-owned node or browser node.** The worker's node runs inside Serio's container today.
-   Moving it to the worker's device means Serio never holds worker key material.
-3. **RUSD escrows and atomic FX.** The same hold-invoice primitive on a stable asset, with both
-   legs settling together so a worker is never exposed to CKB price moves mid-deal.
-4. **Credential anchoring and a lender SDK.** Write the credential digest into a CKB cell so a
-   lender can check it without asking Serio, plus an SDK that verifies a batch of credentials.
-5. **Off-ramp partners and corridor expansion.** Licensed payout partners in the Philippines,
-   Vietnam and Indonesia, starting with the corridors the first users already use.
 
 ## License
 

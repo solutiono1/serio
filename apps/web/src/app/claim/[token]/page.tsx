@@ -9,7 +9,7 @@ import { api, type ClaimStatus } from "@/lib/api";
 import { formatCkb } from "@/lib/money";
 import { session as store } from "@/lib/session";
 import { useSession } from "@/lib/useSession";
-import { createPasskey, isWebAuthnSupported } from "@/lib/webauthn";
+import { createPasskey, getAssertion, isWebAuthnSupported } from "@/lib/webauthn";
 
 export default function ClaimPayout() {
   const params = useParams<{ token: string }>();
@@ -51,25 +51,50 @@ export default function ClaimPayout() {
         const name = handle.trim();
         if (name.length < 3) throw new Error("Pick a handle with at least 3 characters.");
 
-        let passkey: Awaited<ReturnType<typeof createPasskey>> | null = null;
+        // A real passkey identity: server challenge, device signature, server verification.
+        // If the handle already has a passkey, this device signs in instead of registering.
+        let passkey = false;
         if (isWebAuthnSupported()) {
           try {
-            passkey = await createPasskey(name);
-          } catch {
-            // No passkey on this device — the handle alone still gets them paid.
+            const { options } = await api.passkeyRegisterOptions(name, "worker");
+            const response = await createPasskey(options as never);
+            const created = await api.passkeyRegisterVerify(name, response);
+            store.set({
+              token: created.token,
+              user: created.user,
+              method: "passkey",
+              session: created.session,
+            });
+            token = created.token;
+            passkey = true;
+          } catch (registerError) {
+            const message = registerError instanceof Error ? registerError.message.toLowerCase() : "";
+            if (message.includes("already has a passkey")) {
+              const { options } = await api.passkeyLoginOptions(name);
+              const response = await getAssertion(options as never);
+              const created = await api.passkeyLoginVerify(name, response);
+              store.set({
+                token: created.token,
+                user: created.user,
+                method: "passkey",
+                session: created.session,
+              });
+              token = created.token;
+              passkey = true;
+            }
+            // Any other failure (device declined, no authenticator): fall through to a handle
+            // session so the payout is not blocked by a browser capability.
           }
         }
 
-        const created = await api.createSession(name, "worker");
-        store.set({
-          token: created.token,
-          user: created.user,
-          method: passkey ? "passkey" : "handle",
-          passkey: passkey ?? undefined,
-        });
-        token = created.token;
+        if (!passkey) {
+          const created = await api.createSession(name, "worker");
+          store.set({ token: created.token, user: created.user, method: "handle" });
+          token = created.token;
+        }
       }
 
+      if (!token) throw new Error("Could not establish a session.");
       await api.redeemClaim(token, params.token);
       router.push("/app");
     } catch (err) {

@@ -6,7 +6,7 @@
  * today is the handle, so treat this as an identity convenience, not an authorization boundary.
  */
 
-import type { Role, User } from "./api";
+import type { Role, SessionScope, User } from "./api";
 
 const KEY = "serio.session.v2";
 
@@ -15,8 +15,8 @@ export type Session = {
   user: User;
   /** How this session was established, for display and for the eventual real auth swap. */
   method: "passkey" | "wallet" | "handle";
-  /** Set when a passkey was created on this device for this handle. */
-  passkey?: { credentialId: string; publicKey: string; prfSupported: boolean };
+  /** The server session this token belongs to (scope, bound credential, bound wallet). */
+  session?: SessionScope;
   /** Set when a CKB wallet signed the connect challenge. */
   wallet?: { address: string; pubkey: string };
 };

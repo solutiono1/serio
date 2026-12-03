@@ -22,4 +22,6 @@ export const config = {
   sandboxPay: (process.env.SANDBOX_PAY ?? "true") === "true",
   indexerIntervalMs: Number(process.env.INDEXER_INTERVAL_MS ?? 1000),
   claimTtlHours: Number(process.env.CLAIM_TTL_HOURS ?? 168),
+  /** Browser origin the app is served from; also the WebAuthn relying party. */
+  webOrigin: process.env.WEB_ORIGIN ?? "http://localhost:3000",
 };
