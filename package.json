@@ -14,7 +14,9 @@
     "api:dev": "npm --workspace @serio/api run dev",
     "api:start": "npm --workspace @serio/api run start",
     "api:test": "npm --workspace @serio/api run test:e2e",
-    "ui:test": "node scripts/ui-e2e.mjs"
+    "ui:test": "node scripts/ui-e2e.mjs",
+    "restart": "bash scripts/restart.sh",
+    "deploy:web": "bash scripts/deploy-web.sh"
   },
   "engines": {
     "node": ">=22"

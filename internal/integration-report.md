@@ -42,6 +42,13 @@ works through the same-origin proxy; the claim and verify flows behave honestly.
 4. **The proxy is the reason SSE works.** `rewrites()` was removed deliberately; do not reintroduce
    it.
 
+## Cloudflare build
+
+`npm run cf:build --workspace @serio/web` succeeds with `@opennextjs/cloudflare` 1.20.19 and
+`wrangler` 4.170 on Next 16.4.6. Output: `apps/web/.open-next/worker.js` (gitignored).
+`wrangler` is **not authenticated** on this host; deploy needs `npx wrangler login` or
+`CLOUDFLARE_API_TOKEN` with Workers Scripts:Edit.
+
 ## Reproduce
 
 ```bash
