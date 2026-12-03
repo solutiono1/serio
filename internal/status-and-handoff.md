@@ -15,6 +15,16 @@
 
 ## Session log
 
+### 2026-12-03 — Frontend deployed; README rewrite; backend host blocked
+- Cloudflare: `serio-web` deployed to **https://serio.iamsolution.dev** (custom domain, 200).
+  `API_ORIGIN` currently `https://api.serio.iamsolution.dev` (placeholder until the backend lands).
+- Captured real screenshots from the deployed site and the live app: `docs/screens/`.
+- README rewritten in a detailed, evidence-led style; links `docs/ARCHITECTURE.md`.
+- Fly: CLI authenticated, **trial ended (card required)**; Fly MCP only exposes Managed Postgres
+  scopes, not machines. Railway: free-plan limit; new account not visible yet.
+- Next: add card to Fly OR connect the new Railway account OR authorize deleting `pagor-api-legacy`.
+  Then deploy API + 3 fnn nodes, set `API_ORIGIN`, redeploy the frontend, smoke test.
+
 ### 2026-12-03 — Neon + Cloudflare build + host blockers (agent)
 - Neon project `serio` created (`orange-shadow-18433953`, us-east-1, PG17); pooled URL + keys in
   `apps/api/.env.neon.local` (gitignored, chmod 600). Full e2e passed against Neon.

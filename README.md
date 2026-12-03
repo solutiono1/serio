@@ -3,45 +3,46 @@
 **Escrow that can't be frozen.**
 
 Serio is a non-custodial escrow and instant payout rail for cross-border contract work. A client
-locks the budget in a Fiber payment channel before work starts. The worker can verify the funds are
-committed. Approval releases the payment to the worker's own wallet in roughly 130 ms. Every settled
+locks the budget in a Fiber payment channel before work starts. The worker verifies the funds are
+committed. Approval releases the payment to the worker's own wallet in about 130 ms. Every settled
 payment becomes a private, portable income credential the worker owns.
 
-Built for the **Show Me the Use Case: Fiber Network Product Hackathon** on Nervos CKB.
+**Live frontend:** [serio.iamsolution.dev](https://serio.iamsolution.dev) · **Network:** CKB testnet
+**Docs:** [Architecture](docs/ARCHITECTURE.md) · [API](internal/api.md) · [Deployment](internal/deploy.md)
 
-![Serio landing](internal/refs/landing-hero.png)
+![Serio landing](docs/screens/landing.png)
 
-> Testnet software. The escrow is trust-minimised, not trustless. Read [Security](#security) before
-> relying on it.
-
-## Contents
-
-- [The problem](#the-problem)
-- [How it works](#how-it-works)
-- [Why Fiber](#why-fiber)
-- [Architecture](#architecture)
-- [Repository](#repository)
-- [Local development](#local-development)
-- [Verification](#verification)
-- [Deployment](#deployment)
-- [Security](#security)
-- [Roadmap](#roadmap)
-- [License](#license)
+> Testnet preview. The frontend is deployed on Cloudflare. The API and the three Fiber nodes are
+> being moved to a hosted container; until that lands, app screens can show a connection error.
+> Everything below was verified against the running API, the real testnet nodes and Neon.
 
 ## The problem
 
-Cross-border contract workers are paid late, in cash, or through platforms that hold their money and
-can freeze it. They have no provable income, so they cannot access credit. Two failures, one cause:
-the platform sits between the worker and their money.
+Cross-border contract workers are paid late, in cash, or through platforms that hold their money
+and can freeze it. They have no provable income, so they cannot access credit. Two failures, one
+cause: the platform sits between the worker and their money.
+
+The obvious fixes fail for different reasons. Card rails charge a fixed fee per payout, so paying a
+worker per milestone or per task is uneconomic. Public chains publish every salary. Payroll
+databases produce records the worker does not own and cannot carry to a lender.
+
+## What Serio does
+
+- **Locks the budget before work.** The client funds a hold invoice; the money sits in the channel,
+  not on Serio's balance sheet.
+- **Releases on approval.** One click reveals the sealed preimage and settles to the worker's own
+  wallet. Rejection cancels the invoice and returns the funds.
+- **Turns payouts into income proof.** Each settlement feeds a canonical, ed25519-signed credential.
+  A lender verifies totals and period from a public link, never individual payments.
 
 ## How it works
 
-1. **Lock.** The client creates a project and Serio creates a hold invoice on the worker's node. The
-   client pays it. Funds are held inside the payment channel, not in Serio's account.
-2. **Deliver.** The worker sees the invoice reach `Received` before starting. The money is already
-   committed and cannot be spent by the coordinator.
-3. **Release.** Approval reveals the sealed preimage and settles the payment to the worker's own
-   wallet. Rejection cancels the invoice and returns the funds.
+1. The client creates a project and milestones.
+2. Serio creates a hold invoice on the worker's node with `hash_algorithm: sha256` and seals a
+   random 32-byte preimage with AES-256-GCM.
+3. The client pays. Funds reach the worker's node as a held HTLC, not a settled balance.
+4. The worker sees `Received` and starts.
+5. Approval reveals the preimage and calls `settle_invoice`. Rejection calls `cancel_invoice`.
 
 ```mermaid
 sequenceDiagram
@@ -58,9 +59,70 @@ sequenceDiagram
   WorkerNode-->>Client: paid
 ```
 
-After settlement, the worker can issue an **income credential**: a canonical JSON statement signed
-with ed25519 over its SHA-256 digest. A lender verifies it from a public link without seeing
-individual payments.
+The receiver invoice is the source of truth. The payer status can lag about a second and is treated
+as a receipt, never as the trigger.
+
+## Evidence
+
+Measured on CKB testnet with `fnn v0.10.1`, three nodes and two channels:
+
+| | |
+|---|---|
+| Escrows | **100/100**, zero failures |
+| Lock latency (send → held) | median **181–260 ms**, p95 **304 ms** |
+| Settle latency | median **126–128 ms**, p95 **235 ms** |
+| End-to-end | median **385 ms** |
+| Refund (cancel a held invoice) | **5/5**, median **284 ms**, balances restored exactly |
+| Relay restart | channels recovered, balances intact, payment after restart succeeded |
+| Fee | **0.1%** (0.001 CKB per 1 CKB) |
+
+```bash
+npm run api:test   # escrow, refund, credential, claim — real testnet payments
+npm run ui:test    # Playwright: dashboard, deal room, SSE, verify, claim
+```
+
+Latest: API e2e **PASS**; UI e2e **PASS** with **0 console errors**; the same API e2e was run
+against **Neon Postgres** (not the local fallback) and passed. Raw data and findings:
+[internal/spike-p0.md](internal/spike-p0.md) and
+[internal/integration-report.md](internal/integration-report.md).
+
+## Product
+
+| Dashboard | Deal room |
+|---|---|
+| ![Dashboard](docs/screens/dashboard.png) | ![Deal room](docs/screens/deal-room.png) |
+
+| Income proof | Public verification |
+|---|---|
+| ![Income](docs/screens/income.png) | ![Verify](docs/screens/verify.png) |
+
+| Claim link (mobile) | Landing (mobile) |
+|---|---|
+| ![Claim](docs/screens/claim.png) | ![Mobile](docs/screens/landing-mobile.png) |
+
+## Architecture
+
+```mermaid
+flowchart LR
+  U[Browser] -->|HTTPS| W[Next.js 16 / Cloudflare]
+  W -->|same-origin /api| P[Route handler proxy]
+  P -->|API_ORIGIN| A[Hono API]
+  A -->|Drizzle| N[(Neon Postgres)]
+  A -->|JSON-RPC| C[fnn client :8227]
+  C -->|channel| R[fnn relay :8237]
+  R -->|channel| K[fnn worker :8247]
+  C & K -->|funding / close| L[CKB testnet]
+  A -->|poll + SSE| C
+```
+
+- **Web** — Next.js 16, React 19, Tailwind v4, an isometric canvas scene, a fetch-based SSE client.
+- **API** — Hono on Node, escrow state machine, sealed preimages, indexer, SSE, credentials, claims.
+- **Database** — Postgres (Neon in production, PGlite for offline dev and tests).
+- **Fiber** — three `fnn` v0.10.1 nodes: client, relay, worker.
+- **Contracts** — none custom. Fiber's `FundingLock` / `CommitmentLock` secure the channels.
+
+Full detail: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Endpoint contract:
+[internal/api.md](internal/api.md).
 
 ## Why Fiber
 
@@ -72,52 +134,53 @@ individual payments.
 | Instant release | Batch payroll is why workers wait 30 days |
 | Portable credential | A database record dies when the worker leaves the platform |
 
-Measured on testnet (v0.10.1): 100/100 escrows, lock p95 **304 ms**, settle p95 **235 ms**, refund
-median **284 ms**, fee **0.1%**. Full report: [internal/spike-p0.md](internal/spike-p0.md).
+## Security model and limits
 
-## Architecture
+**Trust-minimised, not trustless.** The coordinator holds the preimage and decides when to release.
+It cannot spend the funds, and a timeout returns them, but it is not eliminated. Fiber does not yet
+offer arbitrary script conditions inside a channel.
 
-```mermaid
-flowchart LR
-  U[Browser] -->|HTTPS| W[Next.js on Cloudflare]
-  W -->|/api proxy| A[Hono API]
-  A -->|Drizzle| N[(Neon Postgres)]
-  A -->|JSON-RPC| C[fnn client]
-  C -->|P2P| R[fnn relay]
-  R -->|P2P| K[fnn worker]
-  C & K -->|funding / close| L[CKB testnet]
-```
+- **Sealed preimages.** AES-256-GCM at rest; unsealed only inside the approve handler.
+- **Receiver invoice is the source of truth.** The payer status is a receipt.
+- **Auth.** `/v1/dev/session` is a development seam; passkey/WebAuthn replaces it before public use.
+- **No custom contracts.** Fiber's audited scripts secure the channels.
+- **Off-ramp.** A licensed partner in production; not in this MVP.
+- **Testnet only.** No real value is at risk.
 
-- **Web** — Next.js 16, React 19, Tailwind v4, canvas scene, SSE client.
-- **API** — Hono on Node, escrow state machine, sealed preimages, indexer, SSE.
-- **Database** — Postgres (Neon in production, PGlite for offline dev and tests).
-- **Fiber** — three `fnn` v0.10.1 nodes: client, relay, worker.
-- **Contracts** — none custom. Fiber's `FundingLock` / `CommitmentLock` secure the channels.
+## Stack
 
-More: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) · API contract: [internal/api.md](internal/api.md).
+| Layer | Choice |
+|---|---|
+| Web | Next.js 16, React 19, Tailwind v4, GSAP-free canvas motion |
+| API | Hono on Node 22 |
+| Data | Postgres + Drizzle (Neon; PGlite for tests) |
+| Payments | Nervos CKB Fiber v0.10.1, hold invoices, keysend |
+| Identity | ed25519 credentials, canonical JSON, SHA-256 |
+| Deploy | Cloudflare Workers (OpenNext), Neon, Fly/Railway |
+| Tests | `tsx` e2e against testnet, Playwright Firefox |
 
 ## Repository
 
 ```
-apps/web          Next.js frontend (landing, onboarding, dashboard, deal room, income, claim, verify)
+apps/web          landing, onboarding, dashboard, deal room, income, claim, verify
 apps/api          Hono API, escrow engine, indexer, SSE
-packages/db       Postgres schema + Drizzle (Neon / PGlite)
+packages/db       Drizzle schema; Neon/Postgres and PGlite drivers
 packages/shared   canonical JSON, SHA-256, ed25519, amount helpers
-infra/fiber       three-node testnet runtime, spike scripts, configs
+infra/fiber       three-node testnet runtime, configs, spike scripts
 scripts           restart, UI e2e, Cloudflare deploy
-internal          product, architecture, research, deploy, handoff docs
-docs              public architecture and API notes
+docs              architecture and real screenshots
+internal          product, research, security, deployment, handoff
 ```
 
-## Local development
+## Run it
 
 Prerequisites: Node 22+, `fnn` v0.10.1 and `ckb-cli` (the Fiber installer provides both), testnet
-CKB for the three node addresses.
+CKB for three node addresses.
 
 ```bash
 npm install
 
-# three Fiber nodes (see infra/fiber/README.md)
+# three Fiber nodes — see infra/fiber/README.md
 infra/fiber/scripts/run-node.sh client
 infra/fiber/scripts/run-node.sh relay
 infra/fiber/scripts/run-node.sh worker
@@ -126,47 +189,35 @@ infra/fiber/scripts/run-node.sh worker
 npm run restart
 ```
 
-`API_ORIGIN` defaults to `http://127.0.0.1:8787` for the web proxy. `DATABASE_URL` switches the API
-from PGlite to Postgres/Neon; without it, a local PGlite directory is used.
+`API_ORIGIN` defaults to `http://127.0.0.1:8787` for the web proxy. Set `DATABASE_URL` to use
+Postgres/Neon; without it the API uses a local PGlite directory.
 
-> `next start` serves a fixed build. Always restart after a build — `npm run restart` does both and
-> checks `/health` and `/api/health`.
-
-## Verification
-
-```bash
-npm run api:test   # escrow, refund, credential, claim — real testnet payments
-npm run ui:test    # Playwright: dashboard, deal room, SSE, verify, claim
-```
-
-Latest runs: API e2e **PASS**, UI e2e **PASS** with **0 console errors**, and the same API e2e was
-run against **Neon** (not PGlite) and passed. Details: [internal/integration-report.md](internal/integration-report.md).
+> `next start` serves a fixed build. Always rebuild **and** restart — `npm run restart` does both
+> and checks `/health` and `/api/health`.
 
 ## Deployment
 
 - **Database** — Neon Postgres 17, pooled connection, schema created on boot.
-- **API + Fiber nodes** — one container with the API and three `fnn` processes on localhost.
-- **Web** — OpenNext on Cloudflare Workers; same-origin `/api` proxy to `API_ORIGIN`.
+- **Backend** — one container running the Hono API and three `fnn` processes on localhost, one
+  volume for node stores.
+- **Frontend** — OpenNext on Cloudflare Workers; same-origin `/api` proxy to `API_ORIGIN`.
 
-Runbook: [internal/deploy.md](internal/deploy.md).
+Runbook and environment: [internal/deploy.md](internal/deploy.md). The frontend is already deployed;
+the backend host is the remaining step.
 
-## Security
+## AI usage
 
-- **Trust-minimised, not trustless.** The coordinator holds the preimage and decides release. It
-  cannot spend the funds, and a timeout returns them, but it is not eliminated.
-- **Sealed preimages.** AES-256-GCM at rest; unsealed only inside the approve handler.
-- **Receiver invoice is the source of truth.** The payer status can lag about one second.
-- **Auth.** `/v1/dev/session` is a development seam; passkey/WebAuthn replaces it before public use.
-- **No custom contracts.** Fiber's audited scripts secure the channels.
-- **Fiat off-ramp** is a licensed partner in production; not in the MVP.
-- **Testnet only.** No real value.
+AI tools were used for research, scaffolding, UI and documentation. Every money path was then tested
+against the running API, the real testnet nodes and Neon; no AI-generated mock data ships in the
+product. The three bugs found during integration (SSE through a rewrite, `EventSource` headers, a
+reused claim link) were caught by running the real flows, not by trusting generated code.
 
 ## Roadmap
 
 1. Passkey auth and scoped wallet sessions.
-2. Worker-owned node or browser node (no coordinator-hosted key material).
-3. Multi-asset escrows (RUSD) and atomic FX.
-4. Credential anchoring in a CKB cell; lender SDK.
+2. Worker-owned node or browser node, so Serio never hosts worker keys.
+3. RUSD escrows and atomic FX across assets.
+4. Credential anchoring in a CKB cell and a lender SDK.
 5. Off-ramp partners and corridor expansion in Southeast Asia.
 
 ## License
