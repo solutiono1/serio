@@ -66,8 +66,8 @@ Config is committed: `apps/web/open-next.config.ts`, `apps/web/wrangler.jsonc`.
 ```bash
 cd apps/web
 npm i -D @opennextjs/cloudflare@^1.20.19 wrangler@^4
-NEXT_PUBLIC_API_URL='https://<railway-api-domain>' npm run cf:build
-npx wrangler deploy
+npm run cf:build
+npx wrangler deploy --var API_ORIGIN:https://<railway-api-domain>
 ```
 
 Add to `apps/web/package.json`:
@@ -78,6 +78,10 @@ Add to `apps/web/package.json`:
 "cf:deploy": "opennextjs-cloudflare deploy"
 ```
 
+The browser calls same-origin `/api/*`; `apps/web/src/app/api/[...path]/route.ts` proxies to
+`API_ORIGIN`. Set that on the Worker at deploy time; do **not** set `NEXT_PUBLIC_API_URL` unless you
+also configure API CORS (`WEB_ORIGIN`) for direct calls.
+
 Custom domain: `serio.iamsolution.dev` (zone already active in the Cloudflare account).
 Wrangler needs `CLOUDFLARE_API_TOKEN` with Workers Scripts:Edit, or `npx wrangler login`.
 
@@ -85,6 +89,6 @@ Wrangler needs `CLOUDFLARE_API_TOKEN` with Workers Scripts:Edit, or `npx wrangle
 
 1. Neon `DATABASE_URL`.
 2. Railway plan unblocked → create project/service → set env → deploy API.
-3. Frontend build green → `NEXT_PUBLIC_API_URL=<api>` → OpenNext build → `wrangler deploy`.
+3. Frontend build green → OpenNext build → `wrangler deploy --var API_ORIGIN=<api>`.
 4. Point `WEB_ORIGIN` on the API at the Cloudflare domain; redeploy if needed.
 5. Smoke: `/health`, then the full funded → released flow from the deployed UI.
