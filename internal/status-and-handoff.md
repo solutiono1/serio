@@ -5,17 +5,43 @@
 
 ## Current
 
-- **Phase:** P6 (ship) — **deployed end to end**. Remaining: submission docs + video.
+- **Phase:** P6 (ship) — **deployed end to end**, all planned features built.
 - **Branch:** main
 - **Hosted:** web https://serio.iamsolution.dev · API https://api-production-d4df842c.up.railway.app ·
   Neon Postgres 17 · three Fiber nodes inside the Railway container
-- **Blockers:** none for the demo. CKBoost registration is still a user action if we want the
-  hackathon listing; faucet no longer needed (channels are live).
+- **Blockers:** none for the demo. RUSD settlement needs RUSD channel liquidity; the off-ramp
+  partner is a sandbox by design.
 - **Next action:** write `internal/submission.md` deliverables and record the video.
-- README now carries the roadmap again (passkey auth, worker-owned node, RUSD + atomic FX,
-  credential anchoring + lender SDK, off-ramp corridors) under a "Not built yet" heading.
+- README now documents only shipped behaviour (no roadmap). Passkeys, worker-owned nodes, atomic
+  FX swaps, RUSD invoices, corridors/payouts, credential anchoring and the lender SDK are all
+  implemented and tested.
 
 ## Session log
+
+### 2026-12-03 — Roadmap built out: FX, corridors, anchoring, passkeys, worker nodes
+- **Atomic FX** (`apps/api/src/services/fx.ts`, `fx_quotes`/`fx_swaps`): two hold invoices, one
+  payment hash, one sealed preimage. `apps/api/test/fx.ts` proves unfunded and half-funded swaps
+  cannot settle, both legs are held, both settle from one preimage, settle is idempotent, an
+  outsider gets 403, and an RUSD leg creates a real UDT invoice (`Fibt` currency).
+- **Corridors** (`services/corridor.ts`, `payouts`): PH/VN/ID registry, quote, sandbox payout,
+  owner-scoped listing, validation. `apps/api/test/corridor.ts` PASS.
+- **Credential anchoring** (`services/credential.ts`, `scripts/anchor-credential.mjs`): digest over
+  payload+signature+key, `ckb-cli` writes it to a data cell, API confirms via CKB RPC.
+  `GET/POST /v1/credentials/:id/anchor`. Real anchor committed:
+  `0x1ee0a5ce89b088a0ef37fb2bff05c12b2b81a62420f7c568d46708be7b3b8c6b`.
+- **Lender SDK** (`packages/lender-sdk`): verify document/URL, policy checks (subject, floor,
+  recency). Test verifies a live `https://serio.iamsolution.dev/verify/…` link.
+- **Passkeys**: real WebAuthn registration/assertion, scoped revocable sessions, wallet binding.
+  `apps/api/test/passkey.ts` PASS (replay, duplicate, tampered, cross-handle, revocation).
+- **Worker-owned nodes**: `GET/POST/DELETE /v1/worker/node`, `workerRpcFor()` routing.
+  `apps/api/test/worker-node.ts` PASS (403 non-worker, 502 unreachable, routing, fallback).
+- **Dev-session gate**: `/v1/dev/session` returns 403 when `ALLOW_DEV_SESSIONS=false` (default in
+  production). Railway sets `ALLOW_DEV_SESSIONS=true` for the demo.
+- **Web**: asset selector on new deal, `Swap` and `Payouts` pages, asset-aware amounts, anchor row
+  on `/verify/:id`, nav updated. `npm run ui:test` PASS with 0 console errors.
+- **Deployed**: Railway API rebuilt; Cloudflare web redeployed; `docs/screens/*` retaken from the
+  live app (`payouts.png`, `swap.png` added, `verify.png` shows the anchor).
+- `npm run api:test` now runs e2e + passkey + worker-node + fx + corridor.
 
 ### 2026-12-03 — Passkey auth shipped (server-verified WebAuthn)
 - New: `passkeys`, `webauthn_challenges` tables; `sessions` gained `scope`, `credential_id`,

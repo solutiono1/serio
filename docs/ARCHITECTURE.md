@@ -9,8 +9,10 @@ flowchart LR
   P -->|API_ORIGIN| A[Hono API]
   A -->|Drizzle| N[(Neon Postgres)]
   A -->|JSON-RPC| C[fnn client :8227]
+  A -->|JSON-RPC| K[fnn worker :8247]
+  A -->|optional| O[worker-owned fnn]
   C -->|channel| R[fnn relay :8237]
-  R -->|channel| K[fnn worker :8247]
+  R -->|channel| K
   C & K -->|funding / close| L[CKB testnet]
   A -->|poll + SSE| C
 ```
@@ -22,10 +24,11 @@ On conflict, reconcile toward the chain and write an audit event.
 
 | Component | Responsibility |
 |---|---|
-| `apps/web` | Landing, onboarding, dashboard, deal room, income, claim, public verify |
-| `apps/api` | Auth, projects, escrow engine, indexer, SSE, credentials, claims |
+| `apps/web` | Landing, onboarding, dashboard, deal room, swap, payouts, income, claim, public verify |
+| `apps/api` | Auth, projects, escrow engine, FX, corridors, anchoring, indexer, SSE, claims |
 | `packages/db` | Drizzle schema; Neon/Postgres in production, PGlite in tests |
-| `packages/shared` | Canonical JSON, SHA-256, ed25519, shannon/CKB helpers |
+| `packages/shared` | Canonical JSON, SHA-256, ed25519, assets, shannon/CKB helpers |
+| `packages/lender-sdk` | Credential verification and policy checks for lenders |
 | `infra/fiber` | Node configs, start/stop scripts, spike harness |
 
 ## Escrow state machine
@@ -46,12 +49,15 @@ any non-terminal ──expiry──▶ expired
 ## Data model
 
 ```
-users, sessions
+users (node_rpc for a worker-owned node), sessions (scope, credential_id, wallet)
+passkeys, webauthn_challenges
 projects, milestones
 escrows (payment_hash, sealed preimage, state, timestamps)
 payments (fiber payment hash, fee, status)
-credentials (canonical payload, signature, public key)
+credentials (canonical payload, signature, public key, anchor tx)
 claims (token hash, expiry, redeemed_by)
+fx_quotes, fx_swaps (two invoices, one payment hash)
+payouts (corridor, local amount, sandbox reference)
 events, idempotency
 ```
 
@@ -70,6 +76,26 @@ floats cross a money boundary.
 
 The coordinator is a release service, not a custodian. This is intentionally weaker than a
 trustless script escrow, and the docs say so.
+
+## Atomic FX
+
+A quote creates two hold invoices that share one payment hash and one sealed preimage. Each side
+funds the leg it owes; `settle` is refused until both invoices are `Received`, then one preimage
+settles both. The swap is all-or-nothing at the invoice layer, so no custom contract is required.
+Rates are operator-supplied and labelled indicative. RUSD invoices carry the whitelisted UDT script;
+settlement needs RUSD liquidity in the channel.
+
+## Corridors
+
+`services/corridor.ts` holds the corridor registry and a `PayoutAdapter` boundary. The only adapter
+is a sandbox that returns a `SBX-` reference; a licensed partner replaces it without touching the
+escrow engine. Payouts are owner-scoped and quote-labelled indicative.
+
+## Worker-owned nodes
+
+A worker may register their own Fiber node. `workerRpcFor()` routes that worker's invoices,
+settlements and refunds to it. Registration is worker-only and fails closed on an unreachable node.
+The bundled worker node remains the default.
 
 ## Credential
 

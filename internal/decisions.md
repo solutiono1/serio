@@ -255,3 +255,46 @@ viewport; added a `max-width: 900px` single-column rule. (2) The income page pri
 `total` verbatim (`27.00000000`), which overflowed the stat tile and pushed the unit onto its own
 line; added `formatCkbDecimal` (display only — the signed payload keeps every decimal). Both were
 found by looking at real screenshots of the deployed app, not by reading code.
+
+**D47 · 2026-12-03 · Passkey sessions are scoped to the credential and revocable · accepted**
+WebAuthn is verified server-side (`@simplewebauthn/server` 14.1): the API issues the challenge,
+verifies attestation, stores the COSE key, and checks every assertion signature. A session records
+`credential_id` and `scope`, is listed per user, and can be revoked individually. `POST
+/v1/auth/wallet` binds one wallet to one session so a stolen token cannot act for another wallet.
+`/v1/dev/session` is gated off in production (`ALLOW_DEV_SESSIONS`), because a demo seam that mints
+any identity is not a product feature.
+
+**D48 · 2026-12-03 · A worker can route their own node; failures are closed · accepted**
+`users.node_rpc` plus `workerRpcFor()` means a worker's invoices, settles and refunds execute
+against their node instead of the bundled worker node. Registration is worker-only, the node's
+identity is fetched before storing, and an unreachable node returns 502 rather than silently
+falling back. Unregistering restores the bundled node. This is the first step to the worker holding
+their own liquidity instead of trusting Serio's.
+
+**D49 · 2026-12-03 · FX is a two-leg hold-invoice swap sharing one preimage · accepted**
+A quote creates two hold invoices with the same payment hash; each side funds the leg it owes;
+settlement is refused until both invoices are `Received`, then one preimage settles both. This makes
+the swap all-or-nothing at the invoice layer without a custom contract. Rates are operator-supplied
+`FX_RATES` and labelled indicative. CKB↔CKB settles end to end. RUSD invoices are created with the
+whitelisted UDT script, but settlement needs RUSD channel liquidity, so the build claims invoice
+creation only, not a liquid stablecoin rail.
+
+**D50 · 2026-12-03 · Off-ramp ships an adapter boundary, not a partner claim · accepted**
+`PayoutAdapter` isolates the partner call; the only implementation is a sandbox that returns a
+`SBX-` reference and `sandbox_queued`. Corridors (PH, VN, ID) carry indicative rates, 90–110 bps and
+limits. The UI states plainly that no licensed partner is connected. Pretending otherwise would be
+the one thing a payments demo must never do.
+
+**D51 · 2026-12-03 · Credential anchoring is a data cell verified through CKB RPC · accepted**
+The digest is SHA-256 over the canonical payload, signature and issuer key. `scripts/anchor-credential.mjs`
+sends a `ckb-cli wallet transfer --to-data 0x<digest>`; the signing key stays in the operator's
+keystore, never in the API container. The API reads the transaction back from CKB RPC, checks the
+output data equals the digest, and only then marks the anchor committed. `/verify/:id` shows the
+anchor and links the explorer. A real credential is anchored on testnet
+(`0x1ee0a5ce…8c6b`), and `packages/lender-sdk` verifies live links with policy checks.
+
+**D52 · 2026-12-03 · README documents shipped behaviour, not a roadmap · accepted**
+The Roadmap section was removed. Every capability listed is implemented and covered by a test; the
+limits (RUSD liquidity, indicative FX, sandbox payout, coordinator-held preimage) are stated in the
+same document. A hackathon README that plans features it did not build reads as slop, and judges
+check.

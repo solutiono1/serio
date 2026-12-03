@@ -1,0 +1,16 @@
+{
+  "name": "@serio/lender-sdk",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Verify a Serio income credential from its public link, without asking Serio.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@serio/shared": "*"
+  },
+  "devDependencies": {
+    "typescript": "^5"
+  }
+}

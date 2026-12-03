@@ -82,6 +82,9 @@ CREATE TABLE IF NOT EXISTS credentials (
   payload jsonb NOT NULL,
   signature text NOT NULL,
   public_key text NOT NULL,
+  anchor_digest text,
+  anchor_tx text,
+  anchored_at timestamptz,
   created_at timestamptz NOT NULL DEFAULT now()
 );
 CREATE TABLE IF NOT EXISTS claims (
@@ -126,10 +129,59 @@ CREATE TABLE IF NOT EXISTS webauthn_challenges (
   expires_at timestamptz NOT NULL,
   created_at timestamptz NOT NULL DEFAULT now()
 );
+ALTER TABLE users ADD COLUMN IF NOT EXISTS node_rpc text;
 ALTER TABLE sessions ADD COLUMN IF NOT EXISTS scope text NOT NULL DEFAULT 'dev';
 ALTER TABLE sessions ADD COLUMN IF NOT EXISTS credential_id text;
 ALTER TABLE sessions ADD COLUMN IF NOT EXISTS wallet text;
+CREATE TABLE IF NOT EXISTS fx_quotes (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  maker_id uuid NOT NULL REFERENCES users(id),
+  from_asset text NOT NULL,
+  to_asset text NOT NULL,
+  from_amount text NOT NULL,
+  to_amount text NOT NULL,
+  rate text NOT NULL,
+  expires_at timestamptz NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE TABLE IF NOT EXISTS fx_swaps (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  quote_id uuid NOT NULL REFERENCES fx_quotes(id),
+  maker_id uuid NOT NULL REFERENCES users(id),
+  taker_id uuid NOT NULL REFERENCES users(id),
+  from_asset text NOT NULL,
+  to_asset text NOT NULL,
+  from_amount text NOT NULL,
+  to_amount text NOT NULL,
+  payment_hash text NOT NULL,
+  preimage_sealed text NOT NULL,
+  maker_invoice text NOT NULL,
+  taker_invoice text NOT NULL,
+  state text NOT NULL DEFAULT 'open',
+  created_at timestamptz NOT NULL DEFAULT now(),
+  settled_at timestamptz
+);
+CREATE TABLE IF NOT EXISTS payouts (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id uuid NOT NULL REFERENCES users(id),
+  corridor text NOT NULL,
+  amount_ckb text NOT NULL,
+  local_currency text NOT NULL,
+  local_amount text NOT NULL,
+  rate text NOT NULL,
+  fee_bps integer NOT NULL,
+  fee_ckb text NOT NULL,
+  account_name text NOT NULL,
+  account_number text NOT NULL,
+  state text NOT NULL DEFAULT 'sandbox_queued',
+  reference text NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+ALTER TABLE credentials ADD COLUMN IF NOT EXISTS anchor_digest text;
+ALTER TABLE credentials ADD COLUMN IF NOT EXISTS anchor_tx text;
+ALTER TABLE credentials ADD COLUMN IF NOT EXISTS anchored_at timestamptz;
 CREATE INDEX IF NOT EXISTS idx_milestones_project ON milestones(project_id);
+CREATE INDEX IF NOT EXISTS idx_payouts_user ON payouts(user_id);
 CREATE INDEX IF NOT EXISTS idx_passkeys_user ON passkeys(user_id);
 CREATE INDEX IF NOT EXISTS idx_challenges_challenge ON webauthn_challenges(challenge);
 CREATE INDEX IF NOT EXISTS idx_escrows_state ON escrows(state);

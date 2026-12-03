@@ -13,10 +13,11 @@
     "shots": "node scripts/shots.mjs",
     "api:dev": "npm --workspace @serio/api run dev",
     "api:start": "npm --workspace @serio/api run start",
-    "api:test": "npm --workspace @serio/api run test:e2e",
+    "api:test": "npm --workspace @serio/api run test:all",
     "ui:test": "node scripts/ui-e2e.mjs",
     "restart": "bash scripts/restart.sh",
-    "deploy:web": "bash scripts/deploy-web.sh"
+    "deploy:web": "bash scripts/deploy-web.sh",
+    "lender:test": "tsx packages/lender-sdk/test/verify.ts"
   },
   "engines": {
     "node": ">=22"

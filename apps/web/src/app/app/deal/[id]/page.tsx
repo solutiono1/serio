@@ -143,7 +143,7 @@ export default function DealRoom() {
                     <div style={{ fontSize: 15, marginBottom: 6 }}>
                       {String(milestone.idx + 1).padStart(2, "0")} · {milestone.title}
                     </div>
-                    <div className="timeline-amount">{formatCkb(milestone.amount)} CKB</div>
+                    <div className="timeline-amount">{formatCkb(milestone.amount)} {project.currency}</div>
 
                     <div className="timeline-actions">
                       {isClient && milestone.state === "draft" ? (
@@ -220,7 +220,7 @@ export default function DealRoom() {
         <div className="receipt">
           <div className="receipt-top">
             <span>{released ? "Last receipt" : "Deal total"}</span>
-            <span>CKB</span>
+            <span>{project.currency}</span>
           </div>
           <div className="receipt-amount">
             {formatCkb(released ? released.amount : project.totalAmount)}
@@ -249,7 +249,7 @@ export default function DealRoom() {
             ) : null}
           </div>
           <div className="receipt-foot">
-            <span>{released ? "Settled on CKB testnet" : "Nothing released yet"}</span>
+            <span>{released ? `Settled on CKB testnet · ${project.currency}` : "Nothing released yet"}</span>
           </div>
         </div>
       </div>

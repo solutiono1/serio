@@ -111,6 +111,13 @@ export type Verification = {
   signature: string;
   publicKey: string;
   issuedAt: string;
+  anchor: {
+    digest: string;
+    txHash: string;
+    confirmed: boolean;
+    status: string;
+    explorer: string;
+  } | null;
 };
 
 /** POST /v1/claims — only the creator sees the token. */
@@ -133,6 +140,80 @@ export type ClaimStatus = {
   projectTitle: string;
   expiresAt: string;
   redeemedAt: string | null;
+};
+
+export type FxQuote = {
+  id: string;
+  makerId: string;
+  fromAsset: string;
+  toAsset: string;
+  fromAmount: string;
+  toAmount: string;
+  rate: string;
+  expiresAt: string;
+  createdAt: string;
+};
+
+export type FxSwap = {
+  id: string;
+  makerId: string;
+  takerId: string;
+  fromAsset: string;
+  toAsset: string;
+  fromAmount: string;
+  toAmount: string;
+  paymentHash: string;
+  makerInvoice: string;
+  takerInvoice: string;
+  state: "open" | "settling" | "settled" | "cancelled" | string;
+  createdAt: string;
+  settledAt: string | null;
+};
+
+export type Corridor = {
+  code: string;
+  country: string;
+  currency: string;
+  rate: string;
+  feeBps: number;
+  minCkb: string;
+  maxCkb: string;
+  etaMinutes: number;
+  methods: string[];
+  partner: string;
+};
+
+export type PayoutQuote = {
+  corridor: string;
+  country: string;
+  currency: string;
+  amountCkb: string;
+  feeCkb: string;
+  netCkb: string;
+  rate: string;
+  localAmount: string;
+  feeBps: number;
+  etaMinutes: number;
+  methods: string[];
+  partner: string;
+  indicative: boolean;
+  expiresAt: string;
+};
+
+export type Payout = {
+  id: string;
+  corridor: string;
+  amountCkb: string;
+  localCurrency: string;
+  localAmount: string;
+  rate: string;
+  feeBps: number;
+  feeCkb: string;
+  accountName: string;
+  accountNumber: string;
+  state: string;
+  reference: string;
+  createdAt: string;
 };
 
 export type Health = {
@@ -228,13 +309,59 @@ export const api = {
   bindWallet: (token: string, address: string) =>
     request<SessionScope>("/v1/auth/wallet", { method: "POST", body: { address }, token }),
 
+  createFxQuote: (
+    token: string,
+    input: { makerHandle: string; fromAsset: string; toAsset: string; fromAmount: string }
+  ) => request<FxQuote>("/v1/fx/quotes", { method: "POST", body: input, token }),
+
+  createFxSwap: (token: string, quoteId: string) =>
+    request<FxSwap>("/v1/fx/swaps", { method: "POST", body: { quoteId }, token }),
+
+  getFxSwap: (token: string, id: string) => request<FxSwap>(`/v1/fx/swaps/${id}`, { token }),
+
+  fundFxSwap: (token: string, id: string) =>
+    request<{ swap: FxSwap; payment: { status: string; fee: string } }>(
+      `/v1/fx/swaps/${id}/fund`,
+      { method: "POST", token }
+    ),
+
+  settleFxSwap: (token: string, id: string) =>
+    request<FxSwap>(`/v1/fx/swaps/${id}/settle`, { method: "POST", token }),
+
+  listCorridors: () => request<Corridor[]>("/v1/corridors"),
+
+  quotePayout: (input: { corridor: string; amountCkb: string }) =>
+    request<PayoutQuote>("/v1/payouts/quote", { method: "POST", body: input }),
+
+  createPayout: (
+    token: string,
+    input: {
+      corridor: string;
+      amountCkb: string;
+      accountName: string;
+      accountNumber: string;
+      method?: string;
+    }
+  ) => request<{ payout: Payout; quote: PayoutQuote }>("/v1/payouts", {
+    method: "POST",
+    body: input,
+    token,
+  }),
+
+  listPayouts: (token: string) => request<Payout[]>("/v1/payouts", { token }),
+
   listProjects: (token: string) => request<Project[]>("/v1/projects", { token }),
 
   getProject: (token: string, id: string) => request<Project>(`/v1/projects/${id}`, { token }),
 
   createProject: (
     token: string,
-    input: { title: string; workerHandle?: string; milestones: { title: string; amount: string }[] }
+    input: {
+      title: string;
+      workerHandle?: string;
+      currency?: "CKB" | "RUSD";
+      milestones: { title: string; amount: string }[];
+    }
   ) => request<Project>("/v1/projects", { method: "POST", body: input, token }),
 
   fundMilestone: (token: string, milestoneId: string) =>

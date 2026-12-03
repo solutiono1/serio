@@ -8,6 +8,8 @@ import { useSession } from "@/lib/useSession";
 const LINKS = [
   { href: "/app", label: "Dashboard" },
   { href: "/app/new", label: "New deal" },
+  { href: "/app/swap", label: "Swap" },
+  { href: "/app/payouts", label: "Payouts" },
   { href: "/app/income", label: "Income" },
 ];
 

@@ -14,12 +14,21 @@ export async function rpc<T>(
   method: string,
   params: unknown[] = [],
 ): Promise<T> {
-  const response = await fetch(url, {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }),
-    signal: AbortSignal.timeout(20_000),
-  });
+  let response: Response;
+  try {
+    response = await fetch(url, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }),
+      signal: AbortSignal.timeout(20_000),
+    });
+  } catch (error) {
+    throw new FiberError(
+      `${method}: node unreachable at ${url}`,
+      method,
+      error instanceof Error ? error.message : error,
+    );
+  }
   const data = (await response.json()) as {
     result?: T;
     error?: { code: number; message: string; data?: unknown };
@@ -71,6 +80,8 @@ export const fiber = {
       description: string;
       expirySeconds?: number;
       finalExpiryDeltaMs?: number;
+      /** Present for UDT assets. Absent for the native asset. */
+      udtTypeScript?: { code_hash: string; hash_type: string; args: string };
     },
   ) =>
     rpc<InvoiceView>(rpcUrl, "new_invoice", [
@@ -82,6 +93,9 @@ export const fiber = {
         description: input.description,
         expiry: `0x${(input.expirySeconds ?? 86400).toString(16)}`,
         final_expiry_delta: `0x${(input.finalExpiryDeltaMs ?? 57_600_000).toString(16)}`,
+        ...(input.udtTypeScript
+          ? { udt_type_script: input.udtTypeScript }
+          : {}),
       },
     ]),
   getInvoice: (rpcUrl: string, paymentHash: string) =>

@@ -90,6 +90,23 @@ await page.goto(WEB + "/app", { waitUntil: "domcontentloaded" });
 await page.getByText(p1.title).first().waitFor({ timeout: 15000 });
 console.log("dashboard: project listed");
 
+await page.goto(`${WEB}/app/payouts`, { waitUntil: "domcontentloaded" });
+await page.getByRole("heading", { name: "Cash out" }).waitFor({ timeout: 15000 });
+await page.fill("#account-name", "Maya Santos");
+await page.fill("#account-number", "001234567890");
+await page.getByRole("button", { name: /Send payout/ }).click();
+await page.getByText(/^SBX-/).first().waitFor({ timeout: 15000 });
+console.log("payouts: sandbox payout created");
+
+await page.goto(`${WEB}/app/swap`, { waitUntil: "domcontentloaded" });
+await page.getByRole("heading", { name: "Swap assets" }).waitFor({ timeout: 15000 });
+await page.fill("#maker", workerHandle);
+await page.getByRole("button", { name: /Get quote/ }).click();
+await page.getByRole("button", { name: /Create swap/ }).click();
+await page.getByText(/one preimage, both legs/).first().waitFor({ timeout: 15000 });
+await page.getByText(/Taker receives/).first().waitFor({ timeout: 15000 });
+console.log("swap: quote, swap and both invoices");
+
 await page.goto(`${WEB}/app/deal/${p1.id}`, { waitUntil: "domcontentloaded" });
 await page.locator('.badge[data-state="released"]').first().waitFor({ timeout: 15000 });
 await page.getByText("Payment hash").first().waitFor({ timeout: 10000 });
