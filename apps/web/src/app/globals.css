@@ -20,7 +20,7 @@
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
   --press: cubic-bezier(0.75, 0, 0.1, 0.99);
 
-  --texture: radial-gradient(#aab3a6 1.4px, transparent 1.7px) 0 0 / 20px 20px;
+  --texture: radial-gradient(#8a9488 2px, transparent 2.4px) 0 0 / 24px 24px;
 }
 
 * {
@@ -111,6 +111,17 @@ p {
   display: flex;
   flex-direction: column;
   gap: clamp(32px, 4vw, 48px);
+}
+
+/* ---------- header card (hero + stack) ---------- */
+
+.header-card {
+  position: relative;
+  background-color: var(--mist);
+  background-image:
+    repeating-linear-gradient(45deg, rgba(185, 242, 124, 0.55) 0 48px, transparent 48px 96px),
+    repeating-linear-gradient(-45deg, rgba(176, 122, 30, 0.22) 0 48px, transparent 48px 96px);
+  padding-block: clamp(20px, 3vw, 32px);
 }
 
 /* ---------- masthead ---------- */

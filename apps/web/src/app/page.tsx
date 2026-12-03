@@ -17,8 +17,10 @@ export default function Home() {
     <>
       <Header />
       <main className="page-main">
-        <Hero />
-        <Stack />
+        <section className="header-card">
+          <Hero />
+          <Stack />
+        </section>
 
         <Statement />
         <ScreenMockup />
