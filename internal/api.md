@@ -115,3 +115,9 @@ TOKEN=$(curl -s -X POST localhost:8787/v1/dev/session \
 curl -s localhost:8787/v1/projects \
   -H "authorization: Bearer $TOKEN"
 ```
+
+## Malformed ids
+
+Any `:id` that is not a UUID returns **404**, never 500. Applies to `/verify/:id`,
+`/v1/projects/:id`, `/v1/escrows/:id`, and `/v1/milestones/:id/fund`, plus `/v1/claims`
+(which validates the body with Zod first). Covered by `npm run api:test`.

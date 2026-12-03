@@ -23,6 +23,7 @@ import {
 import { config } from "../config";
 import { fiber } from "../fiber";
 import { publish } from "../sse";
+import { isUuid } from "../validate";
 
 export class EscrowError extends Error {
   constructor(
@@ -69,6 +70,7 @@ function unsealPreimage(escrow: Escrow): string {
 }
 
 async function context(escrowId: string): Promise<Context> {
+  if (!isUuid(escrowId)) throw new EscrowError("escrow not found", 404);
   const rows = await db
     .select({ escrow: escrows, milestone: milestones, project: projects })
     .from(escrows)
@@ -178,6 +180,7 @@ export async function createProject(
 }
 
 export async function getProject(user: User, projectId: string) {
+  if (!isUuid(projectId)) throw new EscrowError("project not found", 404);
   const [project] = await db
     .select()
     .from(projects)
@@ -228,6 +231,7 @@ export async function listProjects(user: User) {
 }
 
 export async function fundMilestone(user: User, milestoneId: string) {
+  if (!isUuid(milestoneId)) throw new EscrowError("milestone not found", 404);
   const rows = await db
     .select({ milestone: milestones, project: projects })
     .from(milestones)

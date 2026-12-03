@@ -11,6 +11,7 @@ import {
 import { randomToken, sha256Hex } from "@serio/shared";
 import { config } from "../config";
 import { EscrowError } from "./escrow";
+import { isUuid } from "../validate";
 
 async function loadClaim(token: string) {
   const tokenHash = sha256Hex(token);
@@ -32,6 +33,7 @@ async function loadClaim(token: string) {
 }
 
 export async function createClaim(user: User, escrowId: string) {
+  if (!isUuid(escrowId)) throw new EscrowError("escrow not found", 404);
   const rows = await db
     .select({ escrow: escrows, milestone: milestones, project: projects })
     .from(escrows)

@@ -47,6 +47,13 @@ function assert(condition: unknown, message: string): asserts condition {
   if (!condition) throw new Error(`assert: ${message}`);
 }
 
+async function status(path: string, token?: string): Promise<number> {
+  const response = await fetch(base + path, {
+    headers: token ? { authorization: `Bearer ${token}` } : undefined,
+  });
+  return response.status;
+}
+
 async function waitFor(
   path: string,
   token: string,
@@ -81,6 +88,20 @@ try {
     body: { handle: "maya", role: "worker" },
   });
   console.log("sessions", client.user.handle, worker.user.handle);
+
+  assert(
+    (await status("/verify/not-a-uuid")) === 404,
+    "malformed credential id -> 404",
+  );
+  assert(
+    (await status("/v1/escrows/not-a-uuid", client.token)) === 404,
+    "malformed escrow id -> 404",
+  );
+  assert(
+    (await status("/v1/projects/not-a-uuid", client.token)) === 404,
+    "malformed project id -> 404",
+  );
+  console.log("uuid guards 404");
 
   const project = await call("/v1/projects", {
     token: client.token,

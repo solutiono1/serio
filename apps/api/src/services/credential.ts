@@ -7,6 +7,7 @@ import {
 } from "@serio/shared";
 import { config } from "../config";
 import { listReleasedForPeriod } from "./escrow";
+import { isUuid } from "../validate";
 
 export function formatCkb(shannons: string | bigint): string {
   const value = BigInt(shannons);
@@ -76,6 +77,7 @@ export async function issueCredential(user: User, fromIso: string, toIso: string
 }
 
 export async function verifyCredential(id: string) {
+  if (!isUuid(id)) return null;
   const [row] = await db
     .select()
     .from(credentials)
