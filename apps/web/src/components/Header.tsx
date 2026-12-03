@@ -43,7 +43,12 @@ export default function Header() {
     >
       <div className="nav">
         <Link href="/" className="brand" aria-label="Serio home">
-          <span className="brand-mark" aria-hidden="true" />
+          <svg className="brand-mark" width="18" height="18" viewBox="0 0 100 100" fill="none" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+            <rect x="15" y="10" width="70" height="13" fill="currentColor"/>
+            <rect x="15" y="23" width="13" height="31" fill="currentColor"/>
+            <rect x="72" y="46" width="13" height="31" fill="currentColor"/>
+            <rect x="15" y="77" width="70" height="13" fill="currentColor"/>
+          </svg>
           serio
         </Link>
 

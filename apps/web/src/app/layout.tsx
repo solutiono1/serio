@@ -15,7 +15,7 @@ const mono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Serio — Escrow that can't be frozen",
+  title: "Serio",
   description:
     "Lock the budget before work starts. Release it the second it's approved. Give every worker an income record they own.",
 };
