@@ -12,6 +12,8 @@
 - **Blockers:** none for the demo. CKBoost registration is still a user action if we want the
   hackathon listing; faucet no longer needed (channels are live).
 - **Next action:** write `internal/submission.md` deliverables and record the video.
+- README now carries the roadmap again (passkey auth, worker-owned node, RUSD + atomic FX,
+  credential anchoring + lender SDK, off-ramp corridors) under a "Not built yet" heading.
 
 ## Session log
 

@@ -216,6 +216,21 @@ channel state survives redeploys; node stores live on a Railway volume and the A
 
 Runbook, environment variables and the volume-seeding step: [internal/deploy.md](internal/deploy.md).
 
+## Roadmap
+
+Not built yet. In order, each step removing a piece of trust from the current design:
+
+1. **Passkey auth and scoped wallet sessions.** `/v1/dev/session` is a development seam. WebAuthn
+   replaces it, and each session is scoped to one wallet so a stolen token cannot move funds.
+2. **Worker-owned node or browser node.** The worker's node runs inside Serio's container today.
+   Moving it to the worker's device means Serio never holds worker key material.
+3. **RUSD escrows and atomic FX.** The same hold-invoice primitive on a stable asset, with both
+   legs settling together so a worker is never exposed to CKB price moves mid-deal.
+4. **Credential anchoring and a lender SDK.** Write the credential digest into a CKB cell so a
+   lender can check it without asking Serio, plus an SDK that verifies a batch of credentials.
+5. **Off-ramp partners and corridor expansion.** Licensed payout partners in the Philippines,
+   Vietnam and Indonesia, starting with the corridors the first users already use.
+
 ## License
 
 **Proprietary — all rights reserved. Not open source.** See [LICENSE](LICENSE). Access does not
