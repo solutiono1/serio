@@ -20,7 +20,7 @@
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
   --press: cubic-bezier(0.75, 0, 0.1, 0.99);
 
-  --texture: radial-gradient(#8a9488 2px, transparent 2.4px) 0 0 / 24px 24px;
+  --texture: radial-gradient(#4a5248 3.5px, transparent 4px) 0 0 / 18px 18px;
 }
 
 * {
@@ -107,10 +107,10 @@ p {
 .page-main {
   padding-top: 72px;
   padding-inline: clamp(16px, 3vw, 44px);
-  padding-bottom: clamp(32px, 4vw, 48px);
+  padding-bottom: clamp(40px, 5vw, 64px);
   display: flex;
   flex-direction: column;
-  gap: clamp(32px, 4vw, 48px);
+  gap: clamp(40px, 5vw, 64px);
 }
 
 /* ---------- header card (hero + stack) ---------- */
