@@ -5,15 +5,35 @@
 
 ## Current
 
-- **Phase:** P0–P5 backend PASS; frontend wired to the real API end to end (P1–P3 gates met for
-  real this time). P6 (ship) is next.
+- **Phase:** P6 (ship) — **deployed end to end**. Remaining: submission docs + video.
 - **Branch:** main
-- **Hosted:** web bundle built (OpenNext), not deployed; API local :8787; Neon live
-- **Blockers:** Fly trial ended (card); Railway free-plan limit; Cloudflare wrangler not authenticated; node hosting undecided. CKBoost registration + faucet pending (user action). One backend gap found
-  while wiring the UI — see "Backend gap" below, not yet fixed.
-- **Next action:** P6 — deploy, record the submission video, write the submission docs.
+- **Hosted:** web https://serio.iamsolution.dev · API https://api-production-d4df842c.up.railway.app ·
+  Neon Postgres 17 · three Fiber nodes inside the Railway container
+- **Blockers:** none for the demo. CKBoost registration is still a user action if we want the
+  hackathon listing; faucet no longer needed (channels are live).
+- **Next action:** write `internal/submission.md` deliverables and record the video.
 
 ## Session log
+
+### 2026-12-03 — Railway backend deployed, frontend pointed at it, production screenshots
+- Railway (new account, `skanu5459@gmail.com`): project **serio**, service **api**, volume
+  **api-volume** → `/data`, public domain `api-production-d4df842c.up.railway.app`.
+- One container runs the API **and** the three `fnn` nodes on loopback (`infra/fiber/entrypoint.sh`).
+  Node stores were snapshotted (nodes stopped first), uploaded to the volume with
+  `railway volume files upload`, and extracted on boot; identities and both channels survived.
+  `GET /health` reports `db:true` and both node pubkeys.
+- Deploy fix: the `fnn_v0.10.1-x86_64-linux` release needs glibc ≥ 2.38 and fails on
+  `node:22-bookworm-slim`; the `-portable` build works. `railway.json` no longer sets a
+  `startCommand` (it bypassed the entrypoint and skipped the nodes).
+- Cloudflare: `API_ORIGIN` moved into `apps/web/wrangler.jsonc` vars; `--var` alone did not reach
+  `process.env` in the Worker and the proxy returned Cloudflare error 1003.
+- Verified on production: `locked` → `released` with payment hash `0x1e22bc10…6f26`, credential
+  signature valid, `https://serio.iamsolution.dev/api/health` proxying correctly.
+- Two frontend defects found by looking at the production screenshots and fixed (D46): mobile
+  `.deal-room-grid` overflow, and raw 8-decimal credential totals in the income stat tile.
+- Database reset to a clean demo dataset so the README screenshots show only the curated project.
+- `docs/screens/*` re-captured from the deployed site (dashboard, deal room, income, verify, claim,
+  landing desktop/mobile/full).
 
 ### 2026-12-03 — Frontend deployed; README rewrite; backend host blocked
 - Cloudflare: `serio-web` deployed to **https://serio.iamsolution.dev** (custom domain, 200).

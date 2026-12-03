@@ -2049,6 +2049,10 @@ p {
     height: 64px;
   }
 
+  .deal-room-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
   .nav-links > a:not(.raised) {
     display: none;
   }

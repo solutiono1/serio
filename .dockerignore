@@ -4,8 +4,11 @@ node_modules
 apps/web/src
 apps/web/public
 apps/web/.next
+apps/web/.open-next
 apps/web/e2e
-infra
+infra/fiber/nodes
+infra/fiber/seed
+infra/fiber/.env
 internal
-internal/refs
+docs
 *.log

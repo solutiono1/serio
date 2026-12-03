@@ -8,6 +8,9 @@
     "directory": ".open-next/assets",
     "binding": "ASSETS"
   },
+  "vars": {
+    "API_ORIGIN": "https://api-production-d4df842c.up.railway.app"
+  },
   "routes": [
     {
       "pattern": "serio.iamsolution.dev",

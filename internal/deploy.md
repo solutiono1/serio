@@ -1,15 +1,14 @@
 # SERIO — Deploy Runbook (Neon · Railway · Cloudflare)
 
-Status: **code ready; account resources pending.**
+Status: **deployed and verified.** Frontend, API, three Fiber nodes and the database are live.
 
-| Piece | State |
-|---|---|
-| Neon driver (`DATABASE_URL`) | ready |
-| Railway Dockerfile + healthcheck | ready |
-| Cloudflare OpenNext build | **built** (`.open-next/worker.js`) |
-| Neon Serio database | **created + e2e passed** |
-| Railway project | **blocked: free-plan limit** |
-| Cloudflare CLI auth | **needs `wrangler login` or API token** |
+| Piece | Where | State |
+|---|---|---|
+| Web | Cloudflare Workers (OpenNext) | **live** — https://serio.iamsolution.dev |
+| API | Railway service `api` (project `serio`) | **live** — https://api-production-d4df842c.up.railway.app |
+| Fiber nodes | same Railway container, loopback | **live** — client `:8227`, relay `:8237`, worker `:8247` |
+| Node stores | Railway volume `api-volume` → `/data` | seeded from a snapshot, survives redeploys |
+| Database | Neon Postgres 17 (`orange-shadow-18433953`) | **live**, schema created on boot |
 
 ## 0. Local sanity
 
@@ -18,100 +17,124 @@ npm run restart     # builds web, restarts API + web, verifies /health and the p
 npm run ui:test     # Playwright: dashboard, deal room, SSE, verify, claim
 ```
 
-`npm run restart` exists because a stale `next start` will serve an old bundle and 404
+`npm run restart` exists because a stale `next start` serves an old bundle and 404s
 `/api/[...path]`. Always rebuild **and** restart.
 
 ## 1. Neon (database) — done
 
-Project **serio** created: `orange-shadow-18433953`, region `aws-us-east-1`, Postgres 17,
-database/role `serio`, pooled connection host `ep-odd-frost-bbha2a0t-pooler...`.
-
-The connection string and the seal/signing keys are in `apps/api/.env.neon.local` (gitignored).
-`npm run api:test` was run with `DATABASE_URL` pointing at Neon: **PASS** — schema, escrow,
-refund, credential and claim all work on Neon, not just PGlite.
-
-For Railway, copy `DATABASE_URL`, `PREIMAGE_SEAL_KEY`, `CREDENTIAL_SIGNING_KEY` from that file.
-
-### Original steps
-
-1. Create a project in the Neon console (region closest to the API; `aws-ap-southeast-1` for SEA).
-2. Copy the **pooled** connection string (`postgresql://...-pooler...`).
-3. Set it as `DATABASE_URL` on the API service.
+Project **serio**, id `orange-shadow-18433953`, region `aws-us-east-1`, Postgres 17, database and
+role `serio`. The pooled connection string and the seal/signing keys live in
+`apps/api/.env.neon.local` (gitignored, chmod 600).
 
 The API runs `CREATE TABLE IF NOT EXISTS` on boot. Locally, `@serio/db` uses PGlite when
-`DATABASE_URL` is absent.
+`DATABASE_URL` is absent; production always uses Postgres.
 
-## 2. Railway (backend)
+## 2. Railway (API + three Fiber nodes) — done
 
-**Blocker:** Free plan returns `Free plan resource provision limit exceeded`. Existing:
-`pagor` (3 services), `Yazo` (1). Upgrade to Hobby, or delete an unused service.
+One service, one volume, four processes:
 
-Once unblocked:
-
-```bash
-cd /home/solution/serio
-railway init --name serio
-railway add --service api
-railway link -p <project-id> -s api
-
-railway variables -s api \
-  --set DATABASE_URL='postgresql://...' \
-  --set PREIMAGE_SEAL_KEY='<32-byte hex>' \
-  --set CREDENTIAL_SIGNING_KEY='<32-byte hex>' \
-  --set CLIENT_RPC='http://serio-client.railway.internal:8227' \
-  --set WORKER_RPC='http://serio-worker.railway.internal:8227' \
-  --set SANDBOX_PAY='true' \
-  --set WEB_ORIGIN='https://serio.iamsolution.dev'
-
-railway up -s api
+```
+Railway service api  (Dockerfile, healthcheck /health)
+├── fnn client  127.0.0.1:8227   store /data/client
+├── fnn relay   127.0.0.1:8237   store /data/relay
+├── fnn worker  127.0.0.1:8247   store /data/worker
+└── Hono API    $PORT (8080)     proxies nothing, talks to the two node RPCs
 ```
 
-`Dockerfile` and `railway.json` are at the repo root; healthcheck `/health`.
+`infra/fiber/entrypoint.sh` starts the nodes, waits for each RPC, then `exec`s the API so Railway
+sees one process tree and one healthcheck.
 
-### Fiber nodes (pick one)
+### Why the nodes stay on loopback
 
-**A. Railway services (recommended, needs 3 services + 3 volumes).**
-`fnn` v0.10.1 per node, `/data` volume, `ckb/key` written from `FIBER_NODE_KEY` on first boot,
-RPC bound to the container private IP (`RPC_LISTENING_ADDR="$(hostname -i):8227"`) so no Biscuit
-token is needed on the private network. P2P via `/dns4/<service>.railway.internal/tcp/8228`.
-Then faucet-fund the new addresses and re-open the two channels.
+Channels are identified by peer addresses. The stores were created with peers at
+`127.0.0.1:8238` and `127.0.0.1:8248`, so starting the container on the same ports reconnects the
+existing channels instead of forcing new ones. The node identities (pubkeys) are unchanged:
 
-**B. Local nodes + Cloudflare Tunnel (demo only).**
-Keep the three nodes here, expose RPC through a token-gated tunnel, point `CLIENT_RPC`/`WORKER_RPC`
-at it. The host must stay awake while judges look.
-
-## 3. Cloudflare (frontend)
-
-**Wrangler auth (pick one):**
-
-**A. API token (recommended, no browser callback):**
-1. Open `https://dash.cloudflare.com/profile/api-tokens` -> **Create Token**.
-2. Use the **Edit Cloudflare Workers** template -> Continue.
-3. Account: your account. Zone: `iamsolution.dev` (add it if the template asks).
-4. Create -> copy the token.
-5. Export it: `export CLOUDFLARE_API_TOKEN=...` (or paste it here and I will set it).
-
-**B. Browser login:** `cd apps/web && npx wrangler login` -> open the printed URL -> approve.
-The callback goes to `localhost:8976`, so the browser must reach this machine.
-
-Adapter and deps are installed. `npm run cf:build` already produces `.open-next/worker.js`.
-
-```bash
-# one-time, or export CLOUDFLARE_API_TOKEN with Workers Scripts:Edit
-npx wrangler login
-
-# from the repo root
-API_ORIGIN='https://<railway-api-domain>' npm run deploy:web
+```
+client 0306fc28…a4d953
+relay  03fa69d4…2d54d8
+worker 033bec28…794a2
 ```
 
-`apps/web/src/app/api/[...path]/route.ts` proxies same-origin `/api/*` to `API_ORIGIN`. Do **not**
-set `NEXT_PUBLIC_API_URL` unless you also configure API CORS (`WEB_ORIGIN`) for direct calls.
+### Environment variables
 
-Custom domain: `serio.iamsolution.dev` (zone already active in the Cloudflare account).
+| Name | Value |
+|---|---|
+| `DATABASE_URL` | Neon pooled connection string |
+| `PREIMAGE_SEAL_KEY` | 32-byte hex, AES-256-GCM |
+| `CREDENTIAL_SIGNING_KEY` | 32-byte hex, ed25519 |
+| `FIBER_SECRET_KEY_PASSWORD` | passphrase for the node key files |
+| `SANDBOX_PAY` | `true` — the API pays from the client node |
+| `WEB_ORIGIN` | `https://serio.iamsolution.dev` |
+| `CLIENT_RPC` | `http://127.0.0.1:8227` |
+| `WORKER_RPC` | `http://127.0.0.1:8247` |
 
-## 4. Order of operations
+### Deploy
 
-1. Neon pooled `DATABASE_URL`.
-2. Railway unblocked → create project/service → set env → `railway up`.
-3. `API_ORIGIN=<railway-api>` → `npm run deploy:web`.
-4. Smoke: `/health`, then the full funded → released flow from the deployed UI.
+```bash
+railway link -p serio -s api -e production
+railway up --ci -s api
+```
+
+`railway.json` intentionally has **no** `startCommand`; the Dockerfile `CMD` runs
+`serio-entrypoint`, which is what starts the nodes.
+
+### Seeding node stores (only when moving nodes)
+
+The stores are not in git and not in the image. They are uploaded once to the volume:
+
+```bash
+# stop the local nodes first, then snapshot them
+bash infra/fiber/scripts/stop-all.sh
+tar czf infra/fiber/seed/nodes.tar.gz -C infra/fiber/nodes .
+
+railway volume files -v <volume-id> upload ./infra/fiber/seed/nodes.tar.gz /nodes.tar.gz
+railway redeploy -y     # entrypoint extracts, deletes the tarball, starts the nodes
+```
+
+The entrypoint removes `/data/{client,relay,worker}` before extracting, so re-uploading a newer
+snapshot replaces the stores cleanly. Logs: `railway logs -s api`, or
+`railway ssh -- tail -50 /data/client.log`.
+
+## 3. Cloudflare (frontend) — done
+
+`apps/web/wrangler.jsonc` binds `API_ORIGIN` and the custom domain, so a plain deploy is enough:
+
+```bash
+cd apps/web && npx wrangler deploy          # or, from the root:
+API_ORIGIN='https://api-production-d4df842c.up.railway.app' npm run deploy:web
+```
+
+`apps/web/src/app/api/[...path]/route.ts` proxies same-origin `/api/*` to `API_ORIGIN`, streaming
+SSE through unchanged. Do **not** set `NEXT_PUBLIC_API_URL`; there is no CORS surface by design.
+
+Custom domain: `serio.iamsolution.dev` (zone active in the Cloudflare account).
+
+## 4. Smoke test
+
+```bash
+curl -s https://serio.iamsolution.dev/api/health
+```
+
+Expected: `{"ok":true,"db":true,"nodes":{"client":{"ok":true,…},"worker":{"ok":true,…}},"sandboxPay":true}`.
+
+Then run a real escrow against production:
+
+```bash
+# create sessions, project, fund → pay → deliver → approve, then verify the credential
+node /tmp/opencode/prod-e2e.mjs    # or `npm run api:test` against the local API
+```
+
+Verified on 2026-12-03 against the deployed stack: `locked` → `released`, payment hash
+`0x1e22bc10…6f26`, credential signature valid.
+
+## 5. Screenshots
+
+`docs/screens/*` are captured from the deployed app, not a local build:
+
+```bash
+node /tmp/opencode/prod-shots.mjs
+```
+
+The script drives the public URL, creates the demo project through the public API and writes the
+dashboard, deal room, income, verify, claim and landing images.
