@@ -205,21 +205,6 @@ Postgres/Neon; without it the API uses a local PGlite directory.
 Runbook and environment: [internal/deploy.md](internal/deploy.md). The frontend is already deployed;
 the backend host is the remaining step.
 
-## AI usage
-
-AI tools were used for research, scaffolding, UI and documentation. Every money path was then tested
-against the running API, the real testnet nodes and Neon; no AI-generated mock data ships in the
-product. The three bugs found during integration (SSE through a rewrite, `EventSource` headers, a
-reused claim link) were caught by running the real flows, not by trusting generated code.
-
-## Roadmap
-
-1. Passkey auth and scoped wallet sessions.
-2. Worker-owned node or browser node, so Serio never hosts worker keys.
-3. RUSD escrows and atomic FX across assets.
-4. Credential anchoring in a CKB cell and a lender SDK.
-5. Off-ramp partners and corridor expansion in Southeast Asia.
-
 ## License
 
 **Proprietary — all rights reserved. Not open source.** See [LICENSE](LICENSE). Access does not
