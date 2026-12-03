@@ -12,11 +12,30 @@ const ROWS = [
 
 export default function Ledger() {
   return (
-    <section className="section" id="ledger" aria-label="Every payment, on the record">
+    <section className="section ledger-section" id="ledger" aria-label="Every payment, on the record">
       <div className="shell">
         <span className="kicker rise" style={{ marginBottom: 36 }}>
           Every payment, on the record
         </span>
+
+        {/* PC screen mockup — video goes here */}
+        <div className="screen-mockup rise">
+          <div className="screen-chrome">
+            <div className="screen-dots">
+              <span className="screen-dot" style={{ background: "#ff5f57" }} />
+              <span className="screen-dot" style={{ background: "#febc2e" }} />
+              <span className="screen-dot" style={{ background: "#28c840" }} />
+            </div>
+            <div className="screen-url">serio.iamsolution.dev/app/deal</div>
+          </div>
+          <div className="screen-body">
+            <div className="screen-placeholder">
+              <span className="screen-placeholder-label">LIVE DEMO</span>
+              <p>Video drops here</p>
+            </div>
+          </div>
+        </div>
+
         <div className="ledger-rows">
           {ROWS.map((row) => (
             <div className="ledger-row rise" key={row.at}>

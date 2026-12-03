@@ -1,25 +1,53 @@
-const STEPS = [
-  { n: "01", title: "Client locks the budget", note: "Held in the channel. Not in our account." },
-  { n: "02", title: "Worker sees it locked", note: "Before a single hour goes in." },
-  { n: "03", title: "Approval pays instantly", note: "Under two seconds, to their own wallet." },
+const CARDS = [
+  {
+    eyebrow: "Client",
+    label: "Lock",
+    color: "#b9f27c",
+    title: "Client locks the budget",
+    desc: "Held in the channel. Not in our account.",
+  },
+  {
+    eyebrow: "Worker",
+    label: "Watch",
+    color: "#f7f0e2",
+    title: "Worker sees it locked",
+    desc: "Before a single hour goes in.",
+  },
+  {
+    eyebrow: "Settlement",
+    label: "Pay",
+    color: "#dce8ff",
+    title: "Approval pays instantly",
+    desc: "Under two seconds, to their own wallet.",
+  },
 ] as const;
 
 export default function Workflow() {
   return (
-    <section className="section" id="how" aria-label="How it works">
+    <section className="section workflow-section" id="how" aria-label="How it works">
       <div className="shell">
-        <span className="kicker rise" style={{ marginBottom: 40 }}>
+        <span className="kicker rise" style={{ marginBottom: 32 }}>
           How it works
         </span>
-        <ol className="flow-rows">
-          {STEPS.map((step) => (
-            <li className="flow-row rise" key={step.n}>
-              <span className="flow-n">{step.n}</span>
-              <h3>{step.title}</h3>
-              <p>{step.note}</p>
-            </li>
+        <div className="workflow-cards">
+          {CARDS.map((card) => (
+            <div className="workflow-card rise" key={card.eyebrow}>
+              <div className="workflow-card-art">
+                <div
+                  className="workflow-card-block"
+                  style={{ background: card.color }}
+                >
+                  <span className="workflow-card-label">{card.label}</span>
+                </div>
+              </div>
+              <div className="workflow-card-body">
+                <span className="workflow-card-eyebrow">{card.eyebrow}</span>
+                <h3 className="workflow-card-title">{card.title}</h3>
+                <p className="workflow-card-desc">{card.desc}</p>
+              </div>
+            </div>
           ))}
-        </ol>
+        </div>
       </div>
     </section>
   );

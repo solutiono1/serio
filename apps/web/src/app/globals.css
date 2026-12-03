@@ -163,16 +163,8 @@ p {
 .brand-mark {
   width: 18px;
   height: 18px;
-  background: var(--ink);
-  position: relative;
   flex: none;
-}
-
-.brand-mark::after {
-  content: "";
-  position: absolute;
-  inset: 6px;
-  background: var(--paper);
+  display: block;
 }
 
 .nav-links {
@@ -700,6 +692,160 @@ p {
   min-width: 0;
   font-size: 14px;
   color: var(--muted);
+}
+
+/* ---------- workflow cards ---------- */
+
+.workflow-section {
+  padding-block: clamp(60px, 8vw, 120px);
+}
+
+.workflow-cards {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  border: 2px solid var(--ink);
+}
+
+.workflow-card {
+  background: var(--mist);
+  display: flex;
+  flex-direction: column;
+  border-right: 2px solid var(--ink);
+}
+
+.workflow-card:last-child {
+  border-right: 0;
+}
+
+.workflow-card-art {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  aspect-ratio: 4/3;
+  background-image: radial-gradient(#c8d1c6 0.6px, transparent 0.8px);
+  background-size: 6px 6px;
+  border-bottom: 2px solid var(--ink);
+}
+
+.workflow-card-block {
+  width: 68%;
+  height: 52%;
+  border: 2px solid var(--ink);
+  box-shadow: 5px 5px 0 var(--ink);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.workflow-card-label {
+  font-size: clamp(28px, 5vw, 52px);
+  font-weight: 400;
+  letter-spacing: -0.03em;
+  line-height: 1;
+  color: var(--ink);
+}
+
+.workflow-card-body {
+  padding: clamp(18px, 2vw, 28px);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex: 1;
+}
+
+.workflow-card-eyebrow {
+  font-family: var(--font-mono), monospace;
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--muted);
+}
+
+.workflow-card-title {
+  font-size: clamp(18px, 2vw, 24px);
+  font-weight: 400;
+  letter-spacing: -0.025em;
+  line-height: 1.1;
+  color: var(--ink);
+}
+
+.workflow-card-desc {
+  font-size: 13px;
+  color: var(--muted);
+  line-height: 1.5;
+  margin-top: 2px;
+}
+
+/* ---------- screen mockup ---------- */
+
+.screen-mockup {
+  margin-bottom: clamp(32px, 4vw, 56px);
+  border: 2px solid var(--ink);
+  background: #1a1a1a;
+}
+
+.screen-chrome {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 14px;
+  background: #242424;
+  border-bottom: 1px solid #3a3a3a;
+}
+
+.screen-dots {
+  display: flex;
+  gap: 5px;
+  flex: none;
+}
+
+.screen-dot {
+  width: 10px;
+  height: 10px;
+  flex: none;
+}
+
+.screen-url {
+  flex: 1;
+  padding: 4px 10px;
+  background: #333;
+  font-family: var(--font-mono), monospace;
+  font-size: 11px;
+  color: #888;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.screen-body {
+  min-height: clamp(260px, 32vw, 460px);
+  background: var(--mist);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.screen-placeholder {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+.screen-placeholder-label {
+  font-family: var(--font-mono), monospace;
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: var(--muted);
+  opacity: 0.6;
+}
+
+.screen-placeholder p {
+  font-size: 14px;
+  color: var(--muted);
+  opacity: 0.5;
 }
 
 /* ---------- ledger rows ---------- */
@@ -1528,8 +1674,8 @@ p {
   width: 0.14em;
   height: 0.14em;
   flex: none;
-  margin-top: 0.08em;
-  background: var(--paper);
+  margin-top: 0.07em;
+  display: block;
 }
 
 .footer-live {
@@ -2029,6 +2175,19 @@ p {
   .workflow-grid {
     grid-template-columns: 1fr;
     gap: 28px;
+  }
+
+  .workflow-cards {
+    grid-template-columns: 1fr;
+  }
+
+  .workflow-card {
+    border-right: 0;
+    border-bottom: 2px solid var(--ink);
+  }
+
+  .workflow-card:last-child {
+    border-bottom: 0;
   }
 
   .deal-wrap {

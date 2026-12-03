@@ -18,6 +18,29 @@
 
 ## Session log
 
+### 2026-12-03 — Landing polish: bracket-S logo, brutalist workflow cards, screen mockup, footer cleanup
+
+- **Logo**: bracket-S SVG mark (4 rects, 180° symmetry, reads S + [] brackets) integrated everywhere:
+  - `apps/web/src/components/Header.tsx` — `<svg>` replaces `<span class="brand-mark">`
+  - `apps/web/src/components/Footer.tsx` — `<svg>` replaces `<span class="footer-mark">`, uses `currentColor`
+  - `apps/web/public/favicon.svg` — ink background + 4 white rects
+  - `apps/web/src/app/layout.tsx` — title changed to `"Serio"` (em-dash removed)
+- **Footer cleanup**: removed `.footer-live` div entirely (Testnet / Fiber v0.10.1 / CKB / 3 nodes).
+  Kept only © 2026 Serio, Non-custodial · Off-ramp via licensed partners, Top ↑ link.
+- **Workflow**: `Workflow.tsx` rewritten as 3 brutalist cards with dot-texture art area, colored accent
+  block (lime / cream / sky), offset shadow, eyebrow/title/desc — matches Day One image-9 reference.
+- **Evidence section**: `Ledger.tsx` now has a PC browser-chrome mockup (`screen-mockup`) above the
+  ledger rows. Placeholder reads "LIVE DEMO / Video drops here". User will record screen video
+  and hand it back to embed inside `.screen-body`.
+- **CSS**: `.brand-mark` and `.brand-mark::after` replaced with SVG-aware rule.
+  Added `.workflow-card*` and `.screen-mockup*` rules. Responsive stack for workflow cards at 1100px.
+  `.footer-mark` background removed (SVG inherits `currentColor`).
+- **Build**: `npx next build` clean — 11 routes, 0 errors.
+- **Docs links in footer**: Docs column links to `github.com/solution/serio#readme` (README as docs).
+
+**Next**: User to send a screen-recorded MP4 of the app → embed into `.screen-body` as `<video>`.
+Then: `internal/submission.md` + demo video recording.
+
 ### 2026-12-03 — Roadmap built out: FX, corridors, anchoring, passkeys, worker nodes
 - **Atomic FX** (`apps/api/src/services/fx.ts`, `fx_quotes`/`fx_swaps`): two hold invoices, one
   payment hash, one sealed preimage. `apps/api/test/fx.ts` proves unfunded and half-funded swaps
