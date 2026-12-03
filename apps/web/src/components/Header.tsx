@@ -51,7 +51,7 @@ export default function Header() {
           <a href="#how">How it works</a>
           <a href="#ledger">Evidence</a>
           <Link href="/start" className="raised small">
-            Start a deal
+            <span className="raised-face">Start a deal</span>
           </Link>
         </nav>
       </div>

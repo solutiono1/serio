@@ -150,27 +150,75 @@ opposite of the pinned "no gradients/glows/rounded cards" rule. Its underlying l
 Consequences: reference its structure/information-architecture only; never copy its gradient/glow
 surface treatment into Serio.
 
-**D26 · 2026-12-02 · PGlite for local/dev, real Postgres in production · accepted**
+**D32 · 2026-12-02 · PGlite for local/dev, real Postgres in production · accepted**
 Rationale: no Postgres or Docker on this host; PGlite is real Postgres in WASM with the same schema.
 Consequences: `@serio/db` owns the driver; production switches `DATABASE_URL`/driver only.
 
-**D27 · 2026-12-02 · Preimages sealed with AES-256-GCM · accepted**
+**D33 · 2026-12-02 · Preimages sealed with AES-256-GCM · accepted**
 Rationale: the coordinator must hold the release secret without storing it in plaintext.
 Consequences: `PREIMAGE_SEAL_KEY` is required; unsealed only inside approve.
 
-**D28 · 2026-12-02 · Escrow state driven by the receiver invoice · accepted**
+**D34 · 2026-12-02 · Escrow state driven by the receiver invoice · accepted**
 Rationale: payer status lags ~1s; the invoice is the settlement truth (D24).
 Consequences: indexer polls `get_invoice`; payer `get_payment` only updates the receipt row.
 
-**D29 · 2026-12-02 · Dev session auth now, passkey later · accepted**
+**D35 · 2026-12-02 · Dev session auth now, passkey later · accepted**
 Rationale: the backend needs an auth seam for the frontend without blocking on WebAuthn.
 Consequences: `/v1/dev/session` is dev-only; swap for passkey before any public deploy.
 
-**D30 · 2026-12-02 · Claims are 32-byte single-use tokens, SHA-256 stored · accepted**
+**D36 · 2026-12-02 · Claims are 32-byte single-use tokens, SHA-256 stored · accepted**
 Rationale: workers without accounts need a safe link; the DB never stores the raw token.
 Consequences: 7-day TTL; redeem assigns `worker_id`; reuse returns 409.
 
-**D31 · 2026-12-02 · Sandbox pay endpoint for the demo · accepted**
+**D37 · 2026-12-02 · Sandbox pay endpoint for the demo · accepted**
 Rationale: judges must run the full flow without a wallet install; the API drives the client node.
 Consequences: `POST /v1/escrows/:id/pay` is gated by `SANDBOX_PAY`; production pays from the
 client's own node.
+
+**D38 · 2026-12-03 · Frontend reaches the API through a same-origin proxy, not CORS · accepted**
+Rationale: `api.ts` was built against `internal/api.md` before checking how the browser would
+actually reach it. The API's own CORS list (`apps/api/src/app.ts`) only allows port 3000, which
+this session's stale `next start` was already holding, so a plain port swap would have masked the
+real question. A Next rewrite looked like the fix but silently breaks `EventSource`/streaming
+fetch — confirmed live: `GET /v1/escrows/:id/events` connects fine direct, fails every time behind
+`rewrites()`.
+Consequences: `apps/web/src/app/api/[...path]/route.ts` forwards every method and streams the
+body through unchanged (`cache-control: no-cache, no-transform` on SSE responses), so dev and
+Cloudflare→Railway production both work with zero CORS origins to keep in sync. `api.ts` defaults
+`BASE` to `/api`. The API's own CORS list is now unused by the web app but left in place — the
+API is still callable directly (curl, other clients), which should keep working.
+
+**D39 · 2026-12-03 · Escrow SSE is read with `fetch`, not `EventSource` · accepted**
+Rationale: `GET /v1/escrows/:id/events` sits behind `requireUser` (apps/api/src/auth.ts), which
+only reads the `Authorization` header — and `EventSource` cannot send custom headers. Putting the
+token in the URL instead was rejected: it would leak into server logs and browser history, which
+`security.md` already flags as a claim-link risk and applies here just as much.
+Consequences: `api.subscribeEscrow` opens the stream with `fetch` + `AbortController`, parses SSE
+frames by hand (split on blank lines, read the `data:` field), and returns an unsubscribe function.
+Verified end to end: fund → pay → the deal room's badge flips to `LOCKED` from the stream, with no
+polling and no page reload.
+
+**D40 · 2026-12-03 · Claim preview and claim creation are different shapes; the UI must check
+`redeemedAt`, not just load the page · accepted**
+Rationale: building directly against a live response once caught this — `POST /v1/claims` returns
+`{token, expiresAt, escrowId, amount, amountCkb, projectTitle}`, but the public
+`GET /v1/claims/:token` a recipient actually opens returns a different shape:
+`{escrowId, state, amount, amountCkb, currency, projectTitle, expiresAt, redeemedAt}`. The first
+build conflated them into one `ClaimPreview` type and never read `redeemedAt`, so an
+already-claimed link still rendered an active "Claim" button — confirmed live by redeeming a claim
+twice and watching the page not notice.
+Consequences: split into `ClaimCreated` and `ClaimStatus` in `apps/web/src/lib/api.ts`.
+`/claim/[token]` now reads `redeemedAt` and shows "Already claimed" with the real timestamp, and
+also catches a `409` from the redeem call itself (a second tab racing the first) with the same
+honest message instead of a generic error.
+
+**D41 · 2026-12-03 · A malformed credential id is shown as "not found," not as the backend's raw
+error string · accepted**
+Rationale: `GET /verify/:id` 500s with `{"error":"internal error"}` on a non-UUID id instead of
+404ing — a backend validation gap, confirmed live with `curl localhost:8787/verify/not-a-real-id`.
+Flagged for the backend in `status-and-handoff.md` rather than patched here (not this session's
+code to change). `/verify/[id]` is a public, bodyless GET, so there is no other realistic failure
+a visitor could hit from a real link.
+Consequences: the frontend treats any non-2xx on verify as "No credential with this id exists,"
+except a network failure (`status === 0`), which gets its own message. No backend error text
+reaches the page.

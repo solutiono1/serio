@@ -3,7 +3,8 @@
 > Step-by-step execution plan. Every phase has an **audit gate**: do not start the next phase
 > until the gate passes. Append results to the Audit Log at the bottom.
 
-Status: `P0 PASS` · `P1–P3 backend PASS` · `frontend with Claude`
+Status: `P0–P5 PASS` (CKB anchor in P5 still optional) · `P1–P3 frontend PASS, wired to the real
+API` · `P6 ship next`
 
 ---
 
@@ -53,10 +54,11 @@ Status: `P0 PASS` · `P1–P3 backend PASS` · `frontend with Claude`
 - [x] Empty/loading/error states for every screen
 
 **Gate:** every screen works at 390px and 1440px with real API data.
-**Partial:** screens built and verified at both breakpoints, but "real API data" is still
-pending — there is no backend yet. Balance/locked/incoming show an honest "pending backend"
-state rather than a number; deals are real user input saved to `localStorage`, capped at the
-`draft` escrow state since funding requires the Fiber-backed API. Full gate pass needs Phase 4.
+**PASS (2026-12-03).** Every screen listed above now calls the real API (`internal/api.md`) —
+no `localStorage` deal store, no client-only session. Verified end to end against the live API
+and both Fiber nodes: create a project → fund → pay (sandbox) → deliver → approve → released,
+watched live over the real SSE stream, then issue a credential and verify it publicly. See
+`status-and-handoff.md`, 2026-12-03 entry, for the full verification log.
 
 ## Phase 4 — Backend + Fiber (P0 spike first)
 

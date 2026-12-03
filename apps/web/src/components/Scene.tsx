@@ -399,7 +399,7 @@ export default function Scene({ stage }: { stage: Stage }) {
       <div className="readout" aria-live="polite">
         <span className="readout-k">Milestone 01</span>
         <strong>1,200</strong>
-        <span className="readout-u">USDT</span>
+        <span className="readout-u">CKB</span>
         <span className="state" data-state={state}>
           {stage === 2 ? "PAID · 0.8s" : stage === 1 ? "DELIVERED" : "LOCKED"}
         </span>

@@ -5,16 +5,68 @@
 
 ## Current
 
-- **Phase:** P2/P3 frontend shells built (frontend-only) -> P1 backend still next
-- **Branch:** master (clean before this session's changes)
+- **Phase:** P0–P5 backend PASS; frontend wired to the real API end to end (P1–P3 gates met for
+  real this time). P6 (ship) is next.
+- **Branch:** master
 - **Hosted:** none
-- **Blockers:** screenshot audit needs browser libs; CKBoost registration + faucet pending;
-  backend (Hono/Postgres/escrow engine) still not started — Phase 3's "real API data" gate
-  criterion is not met yet
-- **Next action:** visual polish pass on the screens below (user-requested, explicitly after
-  this session), then P1 backend scaffold
+- **Blockers:** CKBoost registration + faucet still pending (user action). One backend gap found
+  while wiring the UI — see "Backend gap" below, not yet fixed.
+- **Next action:** P6 — deploy, record the submission video, write the submission docs.
 
 ## Session log
+
+### 2026-12-03 — Frontend wired to the real API end to end (agent)
+- Rebuilt `apps/web/src/lib/api.ts` as a typed client for `internal/api.md` — every request/
+  response shape in it was read off the **running** API first (`curl` against `/v1/dev/session`,
+  `/v1/projects`, `/v1/milestones/:id/fund`, `/v1/escrows/:id/{pay,deliver,approve}`,
+  `/v1/income`, `/verify/:id`, `/v1/claims`), not guessed from the doc. `lib/money.ts` is the one
+  place shannons↔CKB conversion happens; `lib/session.ts` now holds a real `/v1/dev/session`
+  token instead of a local-only identity. Deleted `lib/deals.ts`/`useDeals.ts` — no more
+  localStorage deal store.
+- Rebuilt every `/app/*` screen, `/start/passkey`, `/start/connect`, `/verify/[id]` and
+  `/claim/[token]` against the live API: dashboard totals, the deal room's fund/pay/deliver/
+  approve/reject buttons, the new-deal form, income issuance, public verification, and claim
+  redemption all call real endpoints now. `EscrowBadge` extended for the full state machine
+  (`paying`/`releasing`/`refunding` render in the tone of the state they're heading for).
+- **Found and fixed two real bugs by testing against the live API instead of trusting the
+  contract doc** (see D38–D41 in `decisions.md` for the full reasoning):
+  1. A plain Next `rewrites()` proxy breaks `EventSource`/streaming fetch silently. Built
+     `apps/web/src/app/api/[...path]/route.ts` instead — a real streaming proxy, verified with a
+     raw `curl -N` through it before trusting it in the UI. This also removes CORS entirely (dev
+     and Cloudflare→Railway production both go through the same route).
+  2. `GET /v1/escrows/:id/events` requires `Authorization`, which `EventSource` cannot send.
+     `api.subscribeEscrow` now reads the stream with `fetch` + `AbortController` instead — token
+     stays out of the URL (security.md's claim-link reasoning applies here too).
+  3. The claim flow conflated `POST /v1/claims`'s response shape with `GET /v1/claims/:token`'s —
+     missed `redeemedAt`, so an already-claimed link still showed an active "Claim" button.
+     Caught by redeeming the same claim twice in a real browser and watching the page not notice.
+     Fixed: split into `ClaimCreated`/`ClaimStatus`, `/claim/[token]` now shows "Already claimed"
+     with the real timestamp.
+- **Backend gap, not fixed here (not this session's code):** `GET /verify/:id` 500s with
+  `{"error":"internal error"}` on a non-UUID id instead of 404ing — confirmed with
+  `curl localhost:8787/verify/not-a-real-id`. Frontend now treats any non-2xx there as "no such
+  credential" so the raw error never reaches the page (D41), but the backend should still return
+  404 for a malformed id.
+- Also fixed, while reviewing: the landing hero's isometric scene had a stale hardcoded "USDT"
+  readout left over from before the backend existed — the system has never operated in USDT,
+  only CKB. Changed to CKB. And the FAQ's `+`/`−` toggle mark had a CSS logic bug (rotating 90°
+  while fading the wrong bar meant "+" settled into "|", not "−") — fixed to a straight
+  cross-fade of the vertical bar only.
+- Verified end to end, live, no shortcuts: created a project via the UI → funded → paid (sandbox)
+  → watched the badge flip to `LOCKED` over the **real SSE stream**, no polling → worker delivered
+  → client approved → `RELEASED` with a real payment hash → issued an income credential → opened
+  its public verify page and got a real `ed25519` "Valid." → redeemed a claim link as a brand-new
+  worker → tried redeeming it again and got the honest "Already claimed." All screenshotted;
+  zero console errors throughout. `npm run build` green.
+- Decisions added: D38 (same-origin streaming proxy, not CORS), D39 (SSE via fetch, not
+  EventSource), D40 (claim preview vs. creation are different shapes), D41 (malformed credential
+  id shown as not-found, not as the backend's raw string). Also renumbered the backend agent's
+  D26–D31 to D32–D37 — both agents had appended to `decisions.md` with the same numbers without
+  seeing each other's edits; mine were referenced elsewhere (`design.md`, this file) so theirs
+  moved instead.
+- Next: P6 (ship) — deploy web + api + indexer + nodes, record the submission video, write
+  `submission.md`'s deliverables. The backend's malformed-id gap above is a good small fix to
+  pick up first.
 
 ### 2026-12-02 — P1–P3 backend, escrow engine, credential, claim (agent)
 - Backend: `apps/api` (Hono + tsx), `packages/db` (PGlite + Drizzle, Postgres schema),

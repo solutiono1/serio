@@ -11,10 +11,10 @@ export default function Closing() {
         <p className="sub">No wallet needed to look around.</p>
         <div className="cta-pair">
           <Link href="/start" className="raised">
-            Start a deal
+            <span className="raised-face">Start a deal</span>
           </Link>
           <a href="#ledger" className="raised secondary">
-            See the ledger
+            <span className="raised-face">See the ledger</span>
           </a>
         </div>
       </div>

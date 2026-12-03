@@ -1,39 +1,36 @@
+const ROWS = [
+  ["Who holds it", "Their balance sheet", "The protocol"],
+  ["Payout", "7–30 days", "Under 2 seconds"],
+  ["Can freeze you", "Yes", "No — a timeout returns it"],
+  ["Your track record", "Dies with the account", "Yours to take"],
+] as const;
+
 export default function Compare() {
   return (
-    <section className="compare section" aria-label="Comparison">
-      <div className="section-head">
-        <p className="kicker">Compared</p>
-        <h2 className="display">Custody, compared.</h2>
+    <section className="section" aria-label="Same job, different custody">
+      <div className="shell">
+        <h2 className="display rise" style={{ marginBottom: 44 }}>
+          Same job. Different custody.
+        </h2>
+        <table className="compare-table">
+          <thead>
+            <tr>
+              <th />
+              <th>Platforms</th>
+              <th className="is-serio">Serio</th>
+            </tr>
+          </thead>
+          <tbody>
+            {ROWS.map(([label, them, us]) => (
+              <tr key={label} className="rise">
+                <th scope="row">{label}</th>
+                <td>{them}</td>
+                <td className="is-serio">{us}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
       </div>
-
-      <table className="compare-table">
-        <thead>
-          <tr>
-            <th scope="col">
-              <span className="sr-only">Criterion</span>
-            </th>
-            <th scope="col">Platform escrow</th>
-            <th scope="col">Serio</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <th scope="row">Holds the funds</th>
-            <td>The platform</td>
-            <td className="is-serio">The protocol</td>
-          </tr>
-          <tr>
-            <th scope="row">Release</th>
-            <td>Net-30</td>
-            <td className="is-serio">0.8s</td>
-          </tr>
-          <tr>
-            <th scope="row">Proof</th>
-            <td>A payslip</td>
-            <td className="is-serio">A signed receipt</td>
-          </tr>
-        </tbody>
-      </table>
     </section>
   );
 }

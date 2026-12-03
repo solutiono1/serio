@@ -47,30 +47,62 @@ No border radius anywhere. Borders are 1px `--line`.
 
 ## 3. The "raised" interaction (the signature)
 
-The reference's buttons are 3D slabs that lift on hover. Exact model:
+**Corrected 2026-12-02** against live CSS extraction (Playwright, not visual guessing — see
+`internal/refs/day-one-reference-DESIGN.md`). The original note below described a box-shadow
+approximation; the real reference is a literal isometric cube, which is why it should be rebuilt
+this way in Serio too, not left as a shadow trick.
+
+Real mechanism: `.raised-link` wraps a `.raised-face` span.
 
 ```css
-.raised-link {
+.raised-link { /* --edge is a THICKNESS (px), not a color */
   --lift: 0px;
   --travel: 5px;
   --edge: 0px;
-  --surface: #000;
-  --over: #242424;
-  --side: #575d56;
-  --base: #323432;
+  --surface: #000;   /* face fill, idle */
+  --over: #242424;   /* face fill, hover/focus */
+  --side: #575d56;   /* left bevel fill */
+  --base: #323432;   /* bottom bevel fill */
   --motion: 400ms cubic-bezier(0.75, 0, 0.1, 0.99);
   position: relative;
   isolation: isolate;
 }
+.raised-face {
+  transform: translate(var(--lift), calc(0px - var(--lift)));
+  transition: transform var(--motion), background-color var(--motion);
+  background: var(--surface);
+}
+.raised-face::before { /* bottom bevel */
+  position: absolute; top: calc(100% + var(--edge)); left: calc(0px - var(--edge));
+  width: calc(100% + 2 * var(--edge)); height: var(--lift);
+  transform-origin: left top; transform: skewX(-45deg);
+  background: var(--base); transition: height var(--motion);
+}
+.raised-face::after { /* left bevel */
+  position: absolute; right: calc(100% + var(--edge)); top: calc(0px - var(--edge));
+  height: calc(100% + 2 * var(--edge)); width: var(--lift);
+  transform-origin: right top; transform: skewY(-45deg);
+  background: var(--side); transition: width var(--motion);
+}
 ```
 
 Behaviour:
-- Default: a solid face sits above a darker `--base` edge, with `--side` visible at the bottom.
-- Hover/focus: the face translates down by `--travel` (5px) while a shadow contracts, so it looks
-  pressed; `--over` is the hover fill.
-- Duration 400ms, `cubic-bezier(0.75, 0, 0.1, 0.99)` (fast start, long settle).
+- Default: `--lift: 0` — the face sits flush, no bevel visible.
+- Hover/focus: `--lift: var(--travel)` (5px) — the face translates **up and to the right**
+  (`translate(5px, -5px)`), and the two bevels grow in beneath/beside it to fill the gap. This is
+  the same geometry as the isometric scene's cube blocks — the button is a tiny cube, not a
+  decorated rectangle.
+- `:active` (press): `--lift: 1px` — a much smaller nudge than the full hover pop, giving a
+  distinct "give" on click.
+- A chevron glyph slides/cross-fades on `:focus-visible` via `--arrow-out`/`--arrow-in`/
+  `--out-alpha`/`--in-alpha` — worth replicating on any button with a trailing arrow.
+- Secondary variant overrides only the custom properties: `--edge:1px --surface:#fff --over:#fff
+  --base:#dce1da --side:#f0f3ee` (bevels become neutral-scale, not grayscale-of-black).
+- Nav/ghost variant: `--surface:var(--mist) --over:#e2e6df --base:#c8cfc6 --side:#dce1da`.
+- Duration 400ms, `cubic-bezier(0.75, 0, 0.1, 0.99)` (fast start, long settle) — every variant.
 - `prefers-reduced-motion: reduce` → `--travel: 0px` and no transition.
-- Chips/tiles use the same primitive with larger `--travel` (12px for hero tiles).
+- **Verified universally zero border-radius** — buttons, status pills, badges, tiles — no
+  exceptions found on the live reference.
 
 Serio mapping:
 - Primary CTA = black slab, lift/press.
@@ -164,11 +196,42 @@ From the reference / Float:
 ## 9. Do / Don't
 
 Do: white paper, 12px gaps, 1px rules, mono labels, huge type, one accent, real numbers, honest
-labels ("testnet", "mocked off-ramp").
-Don't: gradients, glows, purple, rounded cards, icon soup, emoji, "web3" copy, fake stats, looping
-animation, dark mode in v1.
+labels ("testnet", "mocked off-ramp"), icons only from the isometric set in §11.
+Don't: gradients, glows, purple, rounded cards, decorative icons outside the isometric set (D28),
+emoji, "web3" copy, fake stats, looping animation, dark mode in v1.
 
 ## 10. Landing page
 
 Governed by `internal/landing.md`. The landing page is a poster: <=70 words, one hero,
 one band of three steps, one proof line. This supersedes the landing copy in `prd.md` §7.
+
+## 11. Icon system (D28)
+
+Serio is otherwise icon-free by default (badges are text, per §9) — this is a deliberate,
+user-requested exception, not a reversal of that rule. Icons exist only inside this set and never
+drift into generic icon-pack territory.
+
+**Construction, not sourcing.** A generic 2D/3D icon pack (glossy, gradient-shaded, drop-shadowed)
+would reintroduce the exact "glow" problem rejected when scoping `designs.here` (D29). Every icon
+is instead a small flat-shaded isometric extrusion — literally the same geometry family as the
+`.raised-face` button bevels and the landing canvas's cube blocks (`internal/refs/day-one-reference-DESIGN.md`
+§6) — so a new icon reads as part of the same object language, not an import.
+
+Rules:
+- Isometric projection, same slope as the canvas scene (`internal/landing.md`/`Scene.tsx`).
+- Three visible faces max per icon: top (lightest), left (`--side`-family), bottom/front
+  (`--base`-family) — exactly the button bevel palette, recolored per semantic state
+  (`--ink` neutral, `--signal` released/positive, `--lock` pending/locked, `--danger` refused).
+- Flat fills only. No gradient, no blur, no drop shadow, no outline stroke doubling as a border.
+- 0 border-radius on every face, matching every other surface in the system.
+- Built as SVG (crisp at any size, themeable via the same CSS custom properties as the buttons),
+  not raster/rendered 3D.
+- Scope: functional glyphs only (locked/funded/released/refunded/pending, wallet, passkey,
+  milestone, credential, verify) — never decorative or purely ornamental icons.
+
+## 12. Secondary reference: designs.here (D29, structure only)
+
+Mined for layout/information-architecture ideas only — dashboard sidebar arrangement, a status
+"island" pattern, sign-in card structure. Its visual treatment (dithered/glow heroes, gradient
+buttons, bento cards with soft shadows) is the opposite of this system and must never be copied
+into Serio; only the underlying structure travels.
