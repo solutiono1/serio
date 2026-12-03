@@ -18,6 +18,7 @@ export const metadata: Metadata = {
   title: "Serio",
   description:
     "Lock the budget before work starts. Release it the second it's approved. Give every worker an income record they own.",
+  icons: { icon: "/icon.svg" },
 };
 
 export default function RootLayout({
