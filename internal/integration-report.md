@@ -42,6 +42,12 @@ works through the same-origin proxy; the claim and verify flows behave honestly.
 4. **The proxy is the reason SSE works.** `rewrites()` was removed deliberately; do not reintroduce
    it.
 
+## Neon
+
+Project **serio** created in Neon (`orange-shadow-18433953`, `aws-us-east-1`, PG17) and the full
+e2e suite was run against it with `DATABASE_URL` set: **PASS**. The `pg` driver, schema and
+pooled connection all work; PGlite is only the offline fallback now.
+
 ## Cloudflare build
 
 `npm run cf:build --workspace @serio/web` succeeds with `@opennextjs/cloudflare` 1.20.19 and

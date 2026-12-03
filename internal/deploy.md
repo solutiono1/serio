@@ -7,7 +7,7 @@ Status: **code ready; account resources pending.**
 | Neon driver (`DATABASE_URL`) | ready |
 | Railway Dockerfile + healthcheck | ready |
 | Cloudflare OpenNext build | **built** (`.open-next/worker.js`) |
-| Neon Serio database | **waiting on you** |
+| Neon Serio database | **created + e2e passed** |
 | Railway project | **blocked: free-plan limit** |
 | Cloudflare CLI auth | **needs `wrangler login` or API token** |
 
@@ -21,7 +21,18 @@ npm run ui:test     # Playwright: dashboard, deal room, SSE, verify, claim
 `npm run restart` exists because a stale `next start` will serve an old bundle and 404
 `/api/[...path]`. Always rebuild **and** restart.
 
-## 1. Neon (database)
+## 1. Neon (database) — done
+
+Project **serio** created: `orange-shadow-18433953`, region `aws-us-east-1`, Postgres 17,
+database/role `serio`, pooled connection host `ep-odd-frost-bbha2a0t-pooler...`.
+
+The connection string and the seal/signing keys are in `apps/api/.env.neon.local` (gitignored).
+`npm run api:test` was run with `DATABASE_URL` pointing at Neon: **PASS** — schema, escrow,
+refund, credential and claim all work on Neon, not just PGlite.
+
+For Railway, copy `DATABASE_URL`, `PREIMAGE_SEAL_KEY`, `CREDENTIAL_SIGNING_KEY` from that file.
+
+### Original steps
 
 1. Create a project in the Neon console (region closest to the API; `aws-ap-southeast-1` for SEA).
 2. Copy the **pooled** connection string (`postgresql://...-pooler...`).
@@ -70,6 +81,18 @@ Keep the three nodes here, expose RPC through a token-gated tunnel, point `CLIEN
 at it. The host must stay awake while judges look.
 
 ## 3. Cloudflare (frontend)
+
+**Wrangler auth (pick one):**
+
+**A. API token (recommended, no browser callback):**
+1. Open `https://dash.cloudflare.com/profile/api-tokens` -> **Create Token**.
+2. Use the **Edit Cloudflare Workers** template -> Continue.
+3. Account: your account. Zone: `iamsolution.dev` (add it if the template asks).
+4. Create -> copy the token.
+5. Export it: `export CLOUDFLARE_API_TOKEN=...` (or paste it here and I will set it).
+
+**B. Browser login:** `cd apps/web && npx wrangler login` -> open the printed URL -> approve.
+The callback goes to `localhost:8976`, so the browser must reach this machine.
 
 Adapter and deps are installed. `npm run cf:build` already produces `.open-next/worker.js`.
 
