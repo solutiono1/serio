@@ -7,14 +7,13 @@ locks the budget in a Fiber payment channel before work starts. The worker verif
 committed. Approval releases the payment to the worker's own wallet in about 130 ms. Every settled
 payment becomes a private, portable income credential the worker owns.
 
-**Live frontend:** [serio.iamsolution.dev](https://serio.iamsolution.dev) · **Network:** CKB testnet
+**Live app:** [serio.iamsolution.dev](https://serio.iamsolution.dev) · **API:** [api-production-d4df842c.up.railway.app/health](https://api-production-d4df842c.up.railway.app/health) · **Network:** CKB testnet
 **Docs:** [Architecture](docs/ARCHITECTURE.md) · [API](internal/api.md) · [Deployment](internal/deploy.md)
 
 ![Serio landing](docs/screens/landing.png)
 
-> Testnet preview. The frontend is deployed on Cloudflare. The API and the three Fiber nodes are
-> being moved to a hosted container; until that lands, app screens can show a connection error.
-> Everything below was verified against the running API, the real testnet nodes and Neon.
+> Testnet preview with no real value at risk. Every screenshot below is the deployed app against
+> the deployed API, real Fiber nodes and Neon — no mock data, no mockups.
 
 ## The problem
 
@@ -156,7 +155,7 @@ offer arbitrary script conditions inside a channel.
 | Data | Postgres + Drizzle (Neon; PGlite for tests) |
 | Payments | Nervos CKB Fiber v0.10.1, hold invoices, keysend |
 | Identity | ed25519 credentials, canonical JSON, SHA-256 |
-| Deploy | Cloudflare Workers (OpenNext), Neon, Fly/Railway |
+| Deploy | Cloudflare Workers (OpenNext), Railway (API + nodes), Neon |
 | Tests | `tsx` e2e against testnet, Playwright Firefox |
 
 ## Repository
@@ -197,13 +196,25 @@ Postgres/Neon; without it the API uses a local PGlite directory.
 
 ## Deployment
 
-- **Database** — Neon Postgres 17, pooled connection, schema created on boot.
-- **Backend** — one container running the Hono API and three `fnn` processes on localhost, one
-  volume for node stores.
-- **Frontend** — OpenNext on Cloudflare Workers; same-origin `/api` proxy to `API_ORIGIN`.
+Live now, in three pieces:
 
-Runbook and environment: [internal/deploy.md](internal/deploy.md). The frontend is already deployed;
-the backend host is the remaining step.
+| Layer | Where | Notes |
+|---|---|---|
+| Web | Cloudflare Workers (OpenNext) | `serio.iamsolution.dev`, same-origin `/api` proxy |
+| API + nodes | Railway, one service | Hono API and three `fnn` processes on loopback |
+| Database | Neon Postgres 17 | pooled connection, schema created on boot |
+
+The Railway container keeps the three nodes on the loopback ports they were bootstrapped with, so
+channel state survives redeploys; node stores live on a Railway volume and the API reaches them at
+`127.0.0.1:8227` / `:8247`. Nothing but the API is exposed.
+
+`GET /health` reports the database and both node identities in one call:
+
+```json
+{"ok":true,"db":true,"nodes":{"client":{"ok":true,"version":"0.10.1"},"worker":{"ok":true,"version":"0.10.1"}},"sandboxPay":true}
+```
+
+Runbook, environment variables and the volume-seeding step: [internal/deploy.md](internal/deploy.md).
 
 ## License
 

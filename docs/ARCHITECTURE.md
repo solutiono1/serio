@@ -104,5 +104,13 @@ checks the signature; individual payments are never exposed.
 
 ## Deployment shape
 
-One backend container runs the API and three `fnn` processes on localhost, with one volume for node
+```
+Cloudflare Workers          Railway service "api"                  Neon
+serio.iamsolution.dev  →    /api proxy → Hono API :8080  →  Postgres 17
+                            fnn client :8227  fnn relay :8237  fnn worker :8247
+                            node stores on the /data volume
+```
+
+One Railway container runs the API and three `fnn` processes on loopback, with one volume for node
 stores. Neon is external. Cloudflare serves the Next.js app and proxies `/api/*` to `API_ORIGIN`.
+The nodes keep their bootstrap loopback ports so channel state reconnects after a redeploy.

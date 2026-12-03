@@ -7,6 +7,7 @@ import { ErrorNote } from "@/components/ui/ErrorNote";
 import { StatTile } from "@/components/ui/StatTile";
 import { CredentialIcon } from "@/components/icons";
 import { api, type Credential } from "@/lib/api";
+import { formatCkbDecimal } from "@/lib/money";
 import { useSession } from "@/lib/useSession";
 
 function monthsAgo(n: number): string {
@@ -91,7 +92,11 @@ export default function IncomePage() {
       </div>
 
       <div className="stats" style={{ marginTop: 0, marginBottom: 48 }}>
-        <StatTile label="Total earned" value={latest ? latest.total : "—"} unit={latest?.currency ?? "CKB"} />
+        <StatTile
+          label="Total earned"
+          value={latest ? formatCkbDecimal(latest.total) : "—"}
+          unit={latest?.currency ?? "CKB"}
+        />
         <StatTile label="Payments" value={latest ? String(latest.count) : "—"} />
         <StatTile label="Credentials issued" value={credentials ? String(credentials.length) : "—"} />
       </div>
@@ -124,7 +129,7 @@ export default function IncomePage() {
                 <tr key={credential.id}>
                   <td className="num">{new Date(credential.createdAt).toLocaleDateString()}</td>
                   <td className="num">
-                    {credential.total} {credential.currency}
+                    {formatCkbDecimal(credential.total)} {credential.currency}
                   </td>
                   <td className="num">{credential.count}</td>
                   <td>

@@ -21,3 +21,6 @@ apps/api/.env
 
 # OpenNext build output
 apps/web/.open-next/
+
+# node-store snapshot used to seed the deploy volume (contains testnet keys)
+infra/fiber/seed/

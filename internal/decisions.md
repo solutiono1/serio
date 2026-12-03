@@ -233,3 +233,25 @@ fallback only.
 Fly CLI is authenticated but the trial ended (card required); Railway Free is at its provision
 limit. Options: add a card to Fly, use the new Railway account, or run API + nodes on this host
 behind a Cloudflare Tunnel for the demo. Decision blocked on the account, not the code.
+
+**D44 · 2026-12-03 · Railway hosts the API and all three Fiber nodes in one service · accepted**
+One Dockerfile, one service, one volume: the Hono API plus `fnn` client/relay/worker on loopback.
+The nodes keep the ports they were bootstrapped with (`8228/8238/8248` P2P, `8227/8237/8247` RPC),
+so channel state reconnects to its recorded peers instead of forcing new channels. Nothing but the
+API is exposed publicly. `railway.json` deliberately has no `startCommand`; the image `CMD` runs
+`infra/fiber/entrypoint.sh`, which starts the nodes and then `exec`s the API so Railway sees one
+process tree and one `/health` check.
+
+**D45 · 2026-12-03 · Node stores seeded through a Railway volume, never baked into git · accepted**
+The stores are ~230 MB and contain testnet node keys, so they are gitignored and excluded from the
+image. On first boot the entrypoint extracts `/data/nodes.tar.gz` (uploaded with
+`railway volume files upload`), deletes the tarball and starts the nodes. Re-uploading a newer
+snapshot replaces `/data/{client,relay,worker}` cleanly. Fly was dropped: its trial had ended and its
+MCP exposes only Managed Postgres scopes, not machines.
+
+**D46 · 2026-12-03 · Two frontend defects fixed while capturing production screenshots · accepted**
+(1) `.deal-room-grid` had no mobile override, so the claim page and deal room overflowed a 390 px
+viewport; added a `max-width: 900px` single-column rule. (2) The income page printed a credential's
+`total` verbatim (`27.00000000`), which overflowed the stat tile and pushed the unit onto its own
+line; added `formatCkbDecimal` (display only — the signed payload keeps every decimal). Both were
+found by looking at real screenshots of the deployed app, not by reading code.

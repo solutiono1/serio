@@ -40,3 +40,16 @@ export function sumShannons(values: string[]): string {
     }
   }, 0n).toString();
 }
+
+/**
+ * "27.00000000" → "27.00". For values already expressed in CKB (a credential's `total`),
+ * as opposed to shannons. Display only: the signed payload keeps every decimal.
+ */
+export function formatCkbDecimal(value: string, decimals = 2): string {
+  const match = /^(\d+)(?:\.(\d*))?$/.exec(value.trim());
+  if (!match) return value;
+  const whole = BigInt(match[1]).toLocaleString("en-US");
+  if (decimals === 0) return whole;
+  const fraction = (match[2] ?? "").padEnd(decimals, "0").slice(0, decimals);
+  return `${whole}.${fraction}`;
+}
