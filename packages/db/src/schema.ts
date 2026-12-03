@@ -22,9 +22,43 @@ export const sessions = pgTable("sessions", {
   userId: uuid("user_id")
     .notNull()
     .references(() => users.id, { onDelete: "cascade" }),
+  /** "passkey" for WebAuthn sessions, "dev" for the development seam. */
+  scope: text("scope").notNull().default("dev"),
+  /** Credential that authenticated this session, when scope is "passkey". */
+  credentialId: text("credential_id"),
+  /** Wallet this session is bound to, when the user has connected one. */
+  wallet: text("wallet"),
   expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 }, (table) => [uniqueIndex("sessions_token_hash_key").on(table.tokenHash)]);
+
+export const passkeys = pgTable("passkeys", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  userId: uuid("user_id")
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" }),
+  credentialId: text("credential_id").notNull(),
+  /** COSE public key, base64url. */
+  publicKey: text("public_key").notNull(),
+  counter: integer("counter").notNull().default(0),
+  transports: text("transports"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  lastUsedAt: timestamp("last_used_at", { withTimezone: true }),
+}, (table) => [
+  uniqueIndex("passkeys_credential_id_key").on(table.credentialId),
+  index("passkeys_user_idx").on(table.userId),
+]);
+
+export const webauthnChallenges = pgTable("webauthn_challenges", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  challenge: text("challenge").notNull(),
+  /** "register" or "login". */
+  kind: text("kind").notNull(),
+  handle: text("handle").notNull(),
+  userId: uuid("user_id").references(() => users.id, { onDelete: "cascade" }),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [uniqueIndex("webauthn_challenges_challenge_key").on(table.challenge)]);
 
 export const projects = pgTable("projects", {
   id: uuid("id").primaryKey().defaultRandom(),

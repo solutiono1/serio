@@ -17,6 +17,23 @@
 
 ## Session log
 
+### 2026-12-03 — Passkey auth shipped (server-verified WebAuthn)
+- New: `passkeys`, `webauthn_challenges` tables; `sessions` gained `scope`, `credential_id`,
+  `wallet`.
+- Endpoints: `POST /v1/auth/{register,login}/{options,verify}`, `GET /v1/auth/session`,
+  `GET /v1/auth/sessions`, `DELETE /v1/auth/sessions/:id`, `POST /v1/auth/wallet`.
+- Verification uses `@simplewebauthn/server` 14.1: attestation verified, COSE key stored, every
+  assertion signature checked, counter persisted, challenge single-use and 5-minute TTL.
+- Sessions are scoped to the credential; `POST /v1/auth/wallet` binds a wallet address to one
+  session so a stolen token cannot act for another wallet.
+- Proof: `apps/api/test/passkey.ts` drives the real endpoints with a software P-256 authenticator —
+  registration, assertion, replayed challenge (401), duplicate handle (409), tampered signature
+  (401), cross-handle credential (401), wallet binding, listing and revocation all pass.
+- Frontend: `/start/passkey` now runs the real ceremony with a create/sign-in switch; the claim
+  page registers or signs in a worker with a real passkey and falls back to a handle session only
+  when the device has no authenticator.
+- `npm run api:test` re-run after the auth refactor: PASS (escrow, refund, credential, claim).
+
 ### 2026-12-03 — Railway backend deployed, frontend pointed at it, production screenshots
 - Railway (new account, `skanu5459@gmail.com`): project **serio**, service **api**, volume
   **api-volume** → `/data`, public domain `api-production-d4df842c.up.railway.app`.

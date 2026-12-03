@@ -17,6 +17,25 @@ export type User = {
   createdAt: string;
 };
 
+export type SessionScope = {
+  id: string;
+  scope: "passkey" | "dev" | string;
+  credentialId: string | null;
+  wallet: string | null;
+};
+
+export type PasskeySession = {
+  token: string;
+  user: User;
+  session: SessionScope;
+};
+
+export type SessionRow = SessionScope & {
+  createdAt: string;
+  expiresAt: string;
+  current: boolean;
+};
+
 export type EscrowState =
   | "funded"
   | "paying"
@@ -173,6 +192,41 @@ export const api = {
       method: "POST",
       body: { handle, role },
     }),
+
+  /** WebAuthn: server issues the challenge, the device signs it, the server verifies. */
+  passkeyRegisterOptions: (handle: string, role: Role) =>
+    request<{ options: Record<string, unknown>; handle: string; userId: string }>(
+      "/v1/auth/register/options",
+      { method: "POST", body: { handle, role } }
+    ),
+
+  passkeyRegisterVerify: (handle: string, response: unknown) =>
+    request<PasskeySession>("/v1/auth/register/verify", {
+      method: "POST",
+      body: { handle, response },
+    }),
+
+  passkeyLoginOptions: (handle: string) =>
+    request<{ options: Record<string, unknown>; handle: string }>("/v1/auth/login/options", {
+      method: "POST",
+      body: { handle },
+    }),
+
+  passkeyLoginVerify: (handle: string, response: unknown) =>
+    request<PasskeySession>("/v1/auth/login/verify", {
+      method: "POST",
+      body: { handle, response },
+    }),
+
+  getSession: (token: string) => request<SessionScope>("/v1/auth/session", { token }),
+
+  listSessions: (token: string) => request<SessionRow[]>("/v1/auth/sessions", { token }),
+
+  revokeSession: (token: string, id: string) =>
+    request<{ revoked: string }>(`/v1/auth/sessions/${id}`, { method: "DELETE", token }),
+
+  bindWallet: (token: string, address: string) =>
+    request<SessionScope>("/v1/auth/wallet", { method: "POST", body: { address }, token }),
 
   listProjects: (token: string) => request<Project[]>("/v1/projects", { token }),
 

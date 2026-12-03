@@ -6,7 +6,17 @@ import { z } from "zod";
 import { db } from "@serio/db";
 import { config } from "./config";
 import { FiberError, fiber } from "./fiber";
-import { createSession, requireUser, type AppEnv } from "./auth";
+import { createSession, issueSession, requireUser, type AppEnv } from "./auth";
+import {
+  AuthError,
+  authenticationOptions,
+  listSessions,
+  bindWallet,
+  registrationOptions,
+  revokeSession,
+  verifyAuthentication,
+  verifyRegistration,
+} from "./services/passkey";
 import { subscribe } from "./sse";
 import {
   approveMilestone,
@@ -122,6 +132,67 @@ app.post("/v1/dev/session", async (c) => {
   return c.json(session);
 });
 
+const handleSchema = z.object({
+  handle: z.string().min(2).max(64),
+  role: z.enum(["client", "worker", "lender"]).optional(),
+});
+
+const registrationVerifySchema = z.object({
+  handle: z.string().min(2).max(64),
+  response: z.record(z.string(), z.unknown()),
+});
+
+const walletSchema = z.object({
+  address: z.string().min(8).max(200),
+});
+
+app.post("/v1/auth/register/options", async (c) => {
+  const input = parse(handleSchema, await body(c));
+  const { options, handle, userId } = await registrationOptions(input.handle, input.role ?? "client");
+  return c.json({ options, handle, userId });
+});
+
+app.post("/v1/auth/register/verify", async (c) => {
+  const input = parse(registrationVerifySchema, await body(c));
+  const { user, credentialId } = await verifyRegistration(
+    input.handle,
+    input.response as never,
+  );
+  const session = await issueSession(user, { scope: "passkey", credentialId });
+  return c.json(session, 201);
+});
+
+app.post("/v1/auth/login/options", async (c) => {
+  const input = parse(handleSchema, await body(c));
+  const { options, handle } = await authenticationOptions(input.handle);
+  return c.json({ options, handle });
+});
+
+app.post("/v1/auth/login/verify", async (c) => {
+  const input = parse(registrationVerifySchema, await body(c));
+  const { user, credentialId } = await verifyAuthentication(
+    input.handle,
+    input.response as never,
+  );
+  const session = await issueSession(user, { scope: "passkey", credentialId });
+  return c.json(session, 201);
+});
+
+app.get("/v1/auth/session", requireUser, (c) => c.json(c.get("session")));
+
+app.get("/v1/auth/sessions", requireUser, async (c) => {
+  return c.json(await listSessions(c.get("user"), c.get("tokenHash")));
+});
+
+app.delete("/v1/auth/sessions/:id", requireUser, async (c) => {
+  return c.json(await revokeSession(c.get("user"), c.req.param("id")));
+});
+
+app.post("/v1/auth/wallet", requireUser, async (c) => {
+  const input = parse(walletSchema, await body(c));
+  return c.json(await bindWallet(c.get("session").id, input.address));
+});
+
 app.get("/v1/me", requireUser, (c) => c.json(c.get("user")));
 
 app.post("/v1/projects", requireUser, async (c) => {
@@ -229,6 +300,9 @@ app.post("/v1/claims/:token/redeem", requireUser, async (c) => {
 app.notFound((c) => c.json({ error: "not found" }, 404));
 
 app.onError((error, c) => {
+  if (error instanceof AuthError) {
+    return c.json({ error: error.message }, error.status);
+  }
   if (error instanceof EscrowError) {
     return c.json({ error: error.message }, error.status as 400);
   }

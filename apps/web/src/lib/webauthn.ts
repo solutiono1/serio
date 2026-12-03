@@ -1,19 +1,24 @@
 /**
- * Real WebAuthn registration ceremony (no server — challenge is locally random, which is
- * fine for now since nothing server-side verifies it yet; auth.createPasskeyIdentity from
- * architecture.md §6 will own a real challenge once it exists).
+ * WebAuthn ceremonies against the Serio API.
  *
- * Also the PRF spike referenced in 00-SESSION-BRIEF.md open question #1: we ask for the
- * `prf` extension during creation and report back whether the authenticator granted it.
- * This can only be answered by a real authenticator (Touch ID / Windows Hello / security
- * key) exercising the flow in a browser — it cannot be verified headlessly.
+ * The server issues the challenge and verifies the result; this file only translates the JSON
+ * options the server returns into the ArrayBuffer shapes `navigator.credentials` expects, and the
+ * result back into JSON. No challenge is generated here — that would defeat the point.
  */
 
-function toBase64Url(buf: ArrayBuffer): string {
-  const bytes = new Uint8Array(buf);
+function toBase64Url(buf: ArrayBuffer | Uint8Array): string {
+  const bytes = buf instanceof Uint8Array ? buf : new Uint8Array(buf);
   let bin = "";
   for (const b of bytes) bin += String.fromCharCode(b);
   return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+
+function fromBase64Url(value: string): ArrayBuffer {
+  const padded = value.replace(/-/g, "+").replace(/_/g, "/").padEnd(Math.ceil(value.length / 4) * 4, "=");
+  const bin = atob(padded);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i += 1) bytes[i] = bin.charCodeAt(i);
+  return bytes.buffer as ArrayBuffer;
 }
 
 export function isWebAuthnSupported(): boolean {
@@ -24,50 +29,84 @@ export function isWebAuthnSupported(): boolean {
   );
 }
 
-export type CreatePasskeyResult = {
-  credentialId: string;
-  publicKey: string;
-  prfSupported: boolean;
+type ServerRegistrationOptions = {
+  challenge: string;
+  rp: { id: string; name: string };
+  user: { id: string; name: string; displayName: string };
+  pubKeyCredParams: PublicKeyCredentialParameters[];
+  timeout?: number;
+  excludeCredentials?: { id: string; type?: PublicKeyCredentialType; transports?: AuthenticatorTransport[] }[];
+  authenticatorSelection?: AuthenticatorSelectionCriteria;
+  attestation?: AttestationConveyancePreference;
+  extensions?: AuthenticationExtensionsClientInputs;
 };
 
-export async function createPasskey(handle: string): Promise<CreatePasskeyResult> {
-  const challenge = crypto.getRandomValues(new Uint8Array(32));
-  const userId = crypto.getRandomValues(new Uint8Array(16));
-
-  const credential = (await navigator.credentials.create({
-    publicKey: {
-      challenge,
-      rp: { name: "Serio", id: window.location.hostname },
-      user: { id: userId, name: handle, displayName: handle },
-      pubKeyCredParams: [
-        { type: "public-key", alg: -7 }, // ES256
-        { type: "public-key", alg: -257 }, // RS256
-      ],
-      authenticatorSelection: {
-        residentKey: "required",
-        userVerification: "required",
-      },
-      attestation: "none",
-      extensions: { prf: {} } as AuthenticationExtensionsClientInputs,
-      timeout: 60_000,
-    },
-  })) as PublicKeyCredential | null;
-
-  if (!credential) {
-    throw new Error("No credential returned");
-  }
-
-  const response = credential.response as AuthenticatorAttestationResponse;
-  const publicKeyBuf =
-    typeof response.getPublicKey === "function" ? response.getPublicKey() : null;
-
-  const extResults = credential.getClientExtensionResults() as {
-    prf?: { enabled?: boolean };
+export async function createPasskey(options: ServerRegistrationOptions) {
+  const publicKey: PublicKeyCredentialCreationOptions = {
+    ...options,
+    challenge: fromBase64Url(options.challenge),
+    user: { ...options.user, id: fromBase64Url(options.user.id) },
+    excludeCredentials: options.excludeCredentials?.map((credential) => ({
+      id: fromBase64Url(credential.id),
+      type: credential.type ?? "public-key",
+      transports: credential.transports,
+    })),
   };
 
+  const credential = (await navigator.credentials.create({ publicKey })) as PublicKeyCredential | null;
+  if (!credential) throw new Error("Your device did not return a passkey.");
+
+  const response = credential.response as AuthenticatorAttestationResponse;
   return {
-    credentialId: toBase64Url(credential.rawId),
-    publicKey: publicKeyBuf ? toBase64Url(publicKeyBuf) : "",
-    prfSupported: Boolean(extResults.prf?.enabled),
+    id: credential.id,
+    rawId: toBase64Url(credential.rawId),
+    type: credential.type,
+    response: {
+      clientDataJSON: toBase64Url(response.clientDataJSON),
+      attestationObject: toBase64Url(response.attestationObject),
+      transports:
+        typeof response.getTransports === "function" ? response.getTransports() : undefined,
+    },
+    clientExtensionResults: credential.getClientExtensionResults(),
+    authenticatorAttachment: credential.authenticatorAttachment ?? undefined,
+  };
+}
+
+type ServerAuthenticationOptions = {
+  challenge: string;
+  rpId?: string;
+  timeout?: number;
+  allowCredentials?: { id: string; type?: PublicKeyCredentialType; transports?: AuthenticatorTransport[] }[];
+  userVerification?: UserVerificationRequirement;
+  extensions?: AuthenticationExtensionsClientInputs;
+};
+
+export async function getAssertion(options: ServerAuthenticationOptions) {
+  const publicKey: PublicKeyCredentialRequestOptions = {
+    ...options,
+    challenge: fromBase64Url(options.challenge),
+    allowCredentials: options.allowCredentials?.map((credential) => ({
+      id: fromBase64Url(credential.id),
+      type: credential.type ?? "public-key",
+      transports: credential.transports,
+    })),
+  };
+
+  const credential = (await navigator.credentials.get({ publicKey })) as PublicKeyCredential | null;
+  if (!credential) throw new Error("Your device did not return an assertion.");
+
+  const response = credential.response as AuthenticatorAssertionResponse;
+  return {
+    id: credential.id,
+    rawId: toBase64Url(credential.rawId),
+    type: credential.type,
+    response: {
+      clientDataJSON: toBase64Url(response.clientDataJSON),
+      authenticatorData: toBase64Url(response.authenticatorData),
+      signature: toBase64Url(response.signature),
+      userHandle: response.userHandle ? toBase64Url(response.userHandle) : undefined,
+    },
+    clientExtensionResults: credential.getClientExtensionResults(),
+    authenticatorAttachment: credential.authenticatorAttachment ?? undefined,
   };
 }

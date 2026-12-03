@@ -107,7 +107,31 @@ CREATE TABLE IF NOT EXISTS idempotency (
   response jsonb NOT NULL,
   created_at timestamptz NOT NULL DEFAULT now()
 );
+CREATE TABLE IF NOT EXISTS passkeys (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  credential_id text NOT NULL UNIQUE,
+  public_key text NOT NULL,
+  counter integer NOT NULL DEFAULT 0,
+  transports text,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  last_used_at timestamptz
+);
+CREATE TABLE IF NOT EXISTS webauthn_challenges (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  challenge text NOT NULL UNIQUE,
+  kind text NOT NULL,
+  handle text NOT NULL,
+  user_id uuid REFERENCES users(id) ON DELETE CASCADE,
+  expires_at timestamptz NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+ALTER TABLE sessions ADD COLUMN IF NOT EXISTS scope text NOT NULL DEFAULT 'dev';
+ALTER TABLE sessions ADD COLUMN IF NOT EXISTS credential_id text;
+ALTER TABLE sessions ADD COLUMN IF NOT EXISTS wallet text;
 CREATE INDEX IF NOT EXISTS idx_milestones_project ON milestones(project_id);
+CREATE INDEX IF NOT EXISTS idx_passkeys_user ON passkeys(user_id);
+CREATE INDEX IF NOT EXISTS idx_challenges_challenge ON webauthn_challenges(challenge);
 CREATE INDEX IF NOT EXISTS idx_escrows_state ON escrows(state);
 CREATE INDEX IF NOT EXISTS idx_events_entity ON events(entity, entity_id);
 `;
