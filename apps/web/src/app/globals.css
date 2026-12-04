@@ -20,7 +20,8 @@
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
   --press: cubic-bezier(0.75, 0, 0.1, 0.99);
 
-  --texture: radial-gradient(#4a5248 3.5px, transparent 4px) 0 0 / 18px 18px;
+  --texture: radial-gradient(#4a5248 3.5px, transparent 4px);
+  --texture-size: 18px;
 }
 
 * {
@@ -39,6 +40,8 @@ body {
   flex-direction: column;
   background-color: var(--paper);
   background-image: var(--texture);
+  background-position: 0 0;
+  background-size: var(--texture-size) var(--texture-size);
   color: var(--ink);
   font-family: var(--font-sans), Arial, sans-serif;
   font-size: 16px;
