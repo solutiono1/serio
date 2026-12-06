@@ -139,11 +139,23 @@ export default function ClaimPayout() {
           <span className="kicker" style={{ marginBottom: 16, display: "inline-flex" }}>
             {preview.projectTitle}
           </span>
-          <h1>You&apos;ve been paid.</h1>
-          <p className="lede" style={{ maxWidth: "42ch" }}>
-            {formatCkb(preview.amount)} {preview.currency} is waiting for you. One tap to claim it — no app, no
-            wallet to install first.
-          </p>
+          {preview.state === "released" ? (
+            <>
+              <h1>You&apos;ve been paid.</h1>
+              <p className="lede" style={{ maxWidth: "42ch" }}>
+                {formatCkb(preview.amount)} {preview.currency} is waiting for you. One tap to claim it — no
+                app, no wallet to install first.
+              </p>
+            </>
+          ) : (
+            <>
+              <h1>You&apos;ve been invited.</h1>
+              <p className="lede" style={{ maxWidth: "42ch" }}>
+                {formatCkb(preview.amount)} {preview.currency} is locked for this work. Claim your spot —
+                no app, no wallet to install first. Payout lands the moment it&apos;s approved.
+              </p>
+            </>
+          )}
 
           <div className="deal-room-grid" style={{ marginTop: 32 }}>
             <div>
