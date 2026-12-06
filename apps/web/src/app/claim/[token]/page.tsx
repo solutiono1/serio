@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { EscrowBadge } from "@/components/ui/EscrowBadge";
 import { ErrorNote } from "@/components/ui/ErrorNote";
 import { ReleasedIcon } from "@/components/icons";
 import { api, type ClaimStatus } from "@/lib/api";
@@ -196,7 +197,7 @@ export default function ClaimPayout() {
             <div className="receipt">
               <div className="receipt-top">
                 <span>Payout</span>
-                <span>Released</span>
+                <EscrowBadge state={preview.state} />
               </div>
               <div className="receipt-amount">{formatCkb(preview.amount)}</div>
               <div className="receipt-unit">{preview.currency}</div>
