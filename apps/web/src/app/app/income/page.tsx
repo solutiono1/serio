@@ -16,6 +16,15 @@ function monthsAgo(n: number): string {
   return date.toISOString().slice(0, 10);
 }
 
+/** A bare "YYYY-MM-DD" parses as midnight UTC, which silently excludes anything paid later that
+ * same day. "To" means the whole day, so push it to the last instant before the next one. */
+function endOfDayIso(dateOnly: string): string {
+  const end = new Date(dateOnly);
+  end.setUTCDate(end.getUTCDate() + 1);
+  end.setUTCMilliseconds(end.getUTCMilliseconds() - 1);
+  return end.toISOString();
+}
+
 export default function IncomePage() {
   const { session, ready } = useSession();
   const [from, setFrom] = useState(monthsAgo(12));
@@ -46,7 +55,7 @@ export default function IncomePage() {
       await api.issueCredential(
         session!.token,
         new Date(from).toISOString(),
-        new Date(to).toISOString()
+        endOfDayIso(to)
       );
       await load();
     } catch (err) {
