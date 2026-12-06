@@ -6,7 +6,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { EscrowBadge } from "@/components/ui/EscrowBadge";
 import { ErrorNote, PendingNote } from "@/components/ui/ErrorNote";
-import { api, type Escrow, type Milestone, type Project } from "@/lib/api";
+import { api, type ClaimCreated, type Escrow, type Milestone, type Project } from "@/lib/api";
 import { formatCkb } from "@/lib/money";
 import { useSession } from "@/lib/useSession";
 
@@ -19,6 +19,8 @@ export default function DealRoom() {
   const [error, setError] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [notFound, setNotFound] = useState(false);
+  const [claims, setClaims] = useState<Record<string, ClaimCreated>>({});
+  const [copiedId, setCopiedId] = useState<string | null>(null);
   const streams = useRef(new Map<string, () => void>());
 
   const load = useCallback(async () => {
@@ -107,6 +109,30 @@ export default function DealRoom() {
     }
   }
 
+  async function getClaimLink(milestone: Milestone, escrowId: string) {
+    setBusyId(milestone.id);
+    setError(null);
+    try {
+      const claim = await api.createClaim(session!.token, escrowId);
+      setClaims((current) => ({ ...current, [milestone.id]: claim }));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not create a claim link.");
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  async function copyClaimLink(milestoneId: string, token: string) {
+    const url = `${window.location.origin}/claim/${token}`;
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopiedId(milestoneId);
+      setTimeout(() => setCopiedId((id) => (id === milestoneId ? null : id)), 2000);
+    } catch {
+      window.prompt("Copy the claim link:", url);
+    }
+  }
+
   const released = project.milestones.find((m) => m.state === "released");
 
   return (
@@ -166,6 +192,28 @@ export default function DealRoom() {
                         >
                           <span className="raised-face">{busy ? "Paying…" : "Pay invoice"}</span>
                         </button>
+                      ) : null}
+
+                      {isClient && escrow && milestone.state === "locked" && !project.workerId ? (
+                        claims[milestone.id] ? (
+                          <button
+                            className="raised secondary small"
+                            onClick={() => void copyClaimLink(milestone.id, claims[milestone.id].token)}
+                          >
+                            <span className="raised-face">
+                              {copiedId === milestone.id ? "Copied!" : "Copy claim link"}
+                            </span>
+                          </button>
+                        ) : (
+                          <button
+                            className="raised small"
+                            disabled={busy}
+                            aria-disabled={busy}
+                            onClick={() => void getClaimLink(milestone, escrow.id)}
+                          >
+                            <span className="raised-face">{busy ? "Creating…" : "Get claim link"}</span>
+                          </button>
+                        )
                       ) : null}
 
                       {isWorker && escrow && milestone.state === "locked" ? (
