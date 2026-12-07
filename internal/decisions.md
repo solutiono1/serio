@@ -298,3 +298,25 @@ The Roadmap section was removed. Every capability listed is implemented and cove
 limits (RUSD liquidity, indicative FX, sandbox payout, coordinator-held preimage) are stated in the
 same document. A hackathon README that plans features it did not build reads as slop, and judges
 check.
+
+**D53 · 2026-12-06 · Submission facts confirmed from the official hackathon page · accepted**
+User pasted the live "Show Me the Use Case: Fiber Network Product Hackathon" page text, resolving
+prior uncertainty:
+- Deadline is **Dec 18, 23:59 UTC, no extensions** — `plan.md` and `submission.md` had a stale
+  "12:00 UTC" from an earlier draft; both corrected. `00-SESSION-BRIEF.md` and `research.md` already
+  had it right.
+- Team: solo, name **41 Labs**. Rules explicitly allow individual entrants ("Individuals and teams
+  may enter"; "Team size alone will not affect judging") — a team is only required for *post-hackathon*
+  advisory support and the separate Best Team prize, not for core eligibility.
+- "AI tooling allowance" is a **reimbursement claim** ("successful submissions may claim up to $20"),
+  not a spend cap on AI usage during the build. Lowers concern about this project's heavy Claude/
+  DeepSeek usage — it needs disclosure + receipts in `ai-allowance.md`, not a usage limit.
+- Repo (`solutiono1/serio`) is public on GitHub — satisfies "must be made privately available to the
+  judges" (public is a superset of private-to-judges access); no action needed.
+- No official max video length is stated on the hackathon page. The "≤3:00" target in `submission.md`
+  is this project's own convention (judges reviewing many entries), not a hard rule — kept as the
+  target anyway.
+- Official page explicitly permits the video to show **more than the hosted UI can**: "The video
+  should show the product in action, including Fiber-connected functionality that may not be
+  available through the hosted interface." Opens the door to a brief node/channel-state cutaway in
+  the demo video if it strengthens the Fiber-relevance criterion, without being required.

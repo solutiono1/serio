@@ -121,13 +121,9 @@ export default function Swap() {
         alone. The RUSD leg needs RUSD liquidity in the channel to settle.
       </PendingNote>
 
-      {error ? (
-        <div style={{ marginTop: 20 }}>
-          <ErrorNote>{error}</ErrorNote>
-        </div>
-      ) : null}
+      {error ? <ErrorNote>{error}</ErrorNote> : null}
 
-      <div className="deal-room-grid" style={{ marginTop: 24 }}>
+      <div className="deal-room-grid">
         <div className="form-grid">
           <div className="field">
             <label htmlFor="maker">Counterparty handle</label>
@@ -256,7 +252,7 @@ export default function Swap() {
       </div>
 
       {swap ? (
-        <div style={{ marginTop: 32 }}>
+        <div>
           <span className="kicker">Invoices</span>
           <div className="ledger-table-wrap" style={{ marginTop: 12 }}>
             <table className="ledger-table">

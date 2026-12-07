@@ -34,7 +34,7 @@ Fiat off-ramp (mock only, labelled) · KYC/AML · custom CKB contracts · multi-
 | P2 Escrow | Dec 7–9 | Project/milestone/escrow state machine; client flow; worker receive | End-to-end funded → released on testnet |
 | P3 Proof | Dec 10–12 | Income credential, verify page, claim links, dashboard polish | Credential verifies without Serio trust |
 | P4 Ship | Dec 13–14 | Hosted, domain, seeded demo, video recorded | Judge clicks through in <60s |
-| P5 Submit | Dec 15–18 | PRD, research, GTM, architecture, video, CKBoost submission | Submitted by Dec 18 12:00 UTC |
+| P5 Submit | Dec 15–18 | PRD, research, GTM, architecture, video, CKBoost submission | Submitted by Dec 18 23:59 UTC |
 
 **Hard rule:** if P0 fails, stop and re-scope before writing product code.
 

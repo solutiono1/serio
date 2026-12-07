@@ -60,7 +60,7 @@ can't be held."
 - [ ] Mocked parts labelled in UI and text.
 - [ ] Code access granted to judges (private repo invite or zip).
 - [ ] AI allowance claim (≤$20) with receipts.
-- [ ] Submitted on CKBoost before **Dec 18, 12:00 UTC**.
+- [ ] Submitted on CKBoost before **Dec 18, 23:59 UTC**. No extensions.
 
 ## 5. Judge-proofing
 

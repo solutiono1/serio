@@ -118,13 +118,9 @@ export default function Payouts() {
         build — the adapter boundary is where one plugs in.
       </PendingNote>
 
-      {error ? (
-        <div style={{ marginTop: 20 }}>
-          <ErrorNote onRetry={() => void load()}>{error}</ErrorNote>
-        </div>
-      ) : null}
+      {error ? <ErrorNote onRetry={() => void load()}>{error}</ErrorNote> : null}
 
-      <div className="deal-room-grid" style={{ marginTop: 24 }}>
+      <div className="deal-room-grid">
         <form onSubmit={submit} className="form-grid">
           <div className="field">
             <label htmlFor="corridor">Corridor</label>
@@ -224,42 +220,44 @@ export default function Payouts() {
         </aside>
       </div>
 
-      <section className="section-head" style={{ marginTop: 56, marginBottom: 20 }}>
-        <span className="kicker">Payouts</span>
-      </section>
+      <div>
+        <section className="section-head" style={{ marginBottom: 20 }}>
+          <span className="kicker">Payouts</span>
+        </section>
 
-      {!payouts ? (
-        <p className="field-hint">Loading…</p>
-      ) : payouts.length === 0 ? (
-        <p className="field-hint">No payouts yet.</p>
-      ) : (
-        <div className="ledger-table-wrap">
-          <table className="ledger-table">
-            <thead>
-              <tr>
-                <th>Reference</th>
-                <th>Corridor</th>
-                <th>Amount</th>
-                <th>Local</th>
-                <th>State</th>
-              </tr>
-            </thead>
-            <tbody>
-              {payouts.map((payout) => (
-                <tr key={payout.id}>
-                  <td className="mono">{payout.reference}</td>
-                  <td>{payout.corridor}</td>
-                  <td className="num">{formatCkb(payout.amountCkb)} CKB</td>
-                  <td className="num">
-                    {formatCkb(payout.localAmount)} {payout.localCurrency}
-                  </td>
-                  <td style={{ textTransform: "capitalize" }}>{payout.state.replace(/_/g, " ")}</td>
+        {!payouts ? (
+          <p className="field-hint">Loading…</p>
+        ) : payouts.length === 0 ? (
+          <p className="field-hint">No payouts yet.</p>
+        ) : (
+          <div className="ledger-table-wrap">
+            <table className="ledger-table">
+              <thead>
+                <tr>
+                  <th>Reference</th>
+                  <th>Corridor</th>
+                  <th>Amount</th>
+                  <th>Local</th>
+                  <th>State</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
+              </thead>
+              <tbody>
+                {payouts.map((payout) => (
+                  <tr key={payout.id}>
+                    <td className="mono">{payout.reference}</td>
+                    <td>{payout.corridor}</td>
+                    <td className="num">{formatCkb(payout.amountCkb)} CKB</td>
+                    <td className="num">
+                      {formatCkb(payout.localAmount)} {payout.localCurrency}
+                    </td>
+                    <td style={{ textTransform: "capitalize" }}>{payout.state.replace(/_/g, " ")}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
     </>
   );
 }

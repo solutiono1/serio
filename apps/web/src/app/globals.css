@@ -1900,8 +1900,10 @@ p {
 
 .app-shell {
   padding: clamp(32px, 5vw, 56px) 0 clamp(80px, 10vw, 140px);
+  min-height: calc(100svh - 64px);
   display: flex;
   flex-direction: column;
+  justify-content: center;
   gap: clamp(24px, 3vw, 36px);
 }
 
@@ -2055,6 +2057,8 @@ p {
 .form-grid {
   display: grid;
   gap: 16px;
+  background: var(--mist);
+  padding: clamp(24px, 3vw, 32px);
 }
 
 .form-row {
