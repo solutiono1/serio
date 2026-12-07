@@ -1828,36 +1828,64 @@ p {
 
 /* ---------- app shell ---------- */
 
-.app-topbar {
+.app-layout {
+  display: flex;
+  align-items: stretch;
+  min-height: 100svh;
+}
+
+.app-sidebar {
   position: sticky;
   top: 0;
   z-index: 40;
+  flex: none;
+  width: 220px;
+  height: 100svh;
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  height: 64px;
-  padding: 0 var(--pad);
-  background: rgba(255, 255, 255, 0.92);
-  backdrop-filter: blur(10px);
-  border-bottom: 1px solid var(--line);
+  flex-direction: column;
+  gap: clamp(24px, 3vw, 40px);
+  padding: 24px 20px;
+  background: var(--paper);
+  border-right: 1px solid var(--line);
 }
 
-.app-topbar-nav {
-  display: flex;
-  align-items: center;
-  gap: clamp(12px, 2vw, 24px);
+.app-sidebar-brand {
+  font-size: 18px;
 }
 
-.app-topbar-nav a {
-  font-size: 13px;
+.app-sidebar-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.app-sidebar-nav a {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 10px;
+  font-size: 14px;
   text-decoration: none;
   color: var(--muted);
 }
 
-.app-topbar-nav a:hover,
-.app-topbar-nav a.is-active {
+.app-sidebar-nav a:hover {
   color: var(--ink);
+  background: var(--mist);
+}
+
+.app-sidebar-nav a.is-active {
+  color: var(--ink);
+  background: var(--mist);
+  font-weight: 500;
+}
+
+.app-sidebar-foot {
+  margin-top: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
 }
 
 .status-pill {
@@ -1899,8 +1927,15 @@ p {
 }
 
 .app-shell {
-  padding: clamp(32px, 5vw, 56px) 0 clamp(80px, 10vw, 140px);
-  min-height: calc(100svh - 64px);
+  flex: 1;
+  min-width: 0;
+  min-height: 100svh;
+  display: flex;
+  justify-content: center;
+}
+
+.app-shell > .shell {
+  padding: clamp(32px, 5vw, 56px) clamp(16px, 2vw, 24px) clamp(80px, 10vw, 140px);
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -2236,6 +2271,22 @@ p {
 @media (max-width: 900px) {
   .nav {
     height: 64px;
+  }
+
+  .app-sidebar {
+    width: 64px;
+    padding: 16px 10px;
+  }
+
+  .app-sidebar-brand span:last-child,
+  .app-sidebar-nav a span,
+  .app-sidebar-foot .app-identity,
+  .app-sidebar-foot .status-pill span:last-child {
+    display: none;
+  }
+
+  .app-sidebar-nav a {
+    justify-content: center;
   }
 
   .deal-room-grid {

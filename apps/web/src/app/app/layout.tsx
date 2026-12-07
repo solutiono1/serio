@@ -16,9 +16,11 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   if (!ready || !session) return null;
 
   return (
-    <>
+    <div className="app-layout">
       <AppTopBar />
-      <main className="shell app-shell">{children}</main>
-    </>
+      <main className="app-shell">
+        <div className="shell">{children}</div>
+      </main>
+    </div>
   );
 }
