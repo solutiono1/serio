@@ -2006,12 +2006,31 @@ p {
 .pending-note {
   display: flex;
   align-items: flex-start;
+  justify-content: space-between;
   gap: 10px;
-  padding: 12px 14px;
+  padding: 8px 10px;
   border: 1px solid var(--lock);
   background: #fbf4e8;
   color: #6b4d12;
-  font-size: 13px;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.pending-note-dismiss {
+  flex: none;
+  background: none;
+  border: 0;
+  padding: 0;
+  margin-top: -1px;
+  font-size: 16px;
+  line-height: 1;
+  color: inherit;
+  opacity: 0.6;
+  cursor: pointer;
+}
+
+.pending-note-dismiss:hover {
+  opacity: 1;
 }
 
 /* ---------- badges ---------- */

@@ -113,7 +113,7 @@ export default function Payouts() {
         <h1>Cash out</h1>
       </div>
 
-      <PendingNote>
+      <PendingNote id="payouts-sandbox" dismissible>
         Sandbox corridor. Quotes are indicative and no licensed payout partner is connected in this
         build — the adapter boundary is where one plugs in.
       </PendingNote>

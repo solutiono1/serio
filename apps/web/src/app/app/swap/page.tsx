@@ -116,7 +116,7 @@ export default function Swap() {
         <h1>Swap assets</h1>
       </div>
 
-      <PendingNote>
+      <PendingNote id="swap-preimage" dismissible>
         One preimage settles both legs. Each side funds the invoice it owes; neither leg can be taken
         alone. The RUSD leg needs RUSD liquidity in the channel to settle.
       </PendingNote>
