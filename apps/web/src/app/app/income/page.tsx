@@ -69,38 +69,38 @@ export default function IncomePage() {
 
   return (
     <>
-      <div className="app-head">
-        <h1>Income proof</h1>
-      </div>
-      <p className="lede" style={{ maxWidth: "56ch", marginBottom: 40 }}>
-        A signed statement of what you earned. Lenders see the totals, never who paid you or what
-        for.
-      </p>
-
-      {error ? (
-        <div style={{ marginBottom: 24 }}>
-          <ErrorNote onRetry={() => void load()}>{error}</ErrorNote>
+      <div>
+        <div className="app-head" style={{ marginBottom: 16 }}>
+          <h1>Income proof</h1>
         </div>
-      ) : null}
-
-      <div className="form-row cols-2" style={{ maxWidth: 560, marginBottom: 32 }}>
-        <div className="field">
-          <label htmlFor="from">From</label>
-          <input id="from" type="date" value={from} onChange={(e) => setFrom(e.target.value)} />
-        </div>
-        <div className="field">
-          <label htmlFor="to">To</label>
-          <input id="to" type="date" value={to} onChange={(e) => setTo(e.target.value)} />
-        </div>
+        <p className="lede" style={{ maxWidth: "56ch" }}>
+          A signed statement of what you earned. Lenders see the totals, never who paid you or what
+          for.
+        </p>
       </div>
 
-      <div className="cta-pair" style={{ marginBottom: 48 }}>
-        <button className="raised" onClick={() => void issue()} disabled={issuing} aria-disabled={issuing}>
-          <span className="raised-face">{issuing ? "Signing…" : "Issue credential"}</span>
-        </button>
+      {error ? <ErrorNote onRetry={() => void load()}>{error}</ErrorNote> : null}
+
+      <div className="form-card">
+        <div className="form-row cols-2" style={{ maxWidth: 560 }}>
+          <div className="field">
+            <label htmlFor="from">From</label>
+            <input id="from" type="date" value={from} onChange={(e) => setFrom(e.target.value)} />
+          </div>
+          <div className="field">
+            <label htmlFor="to">To</label>
+            <input id="to" type="date" value={to} onChange={(e) => setTo(e.target.value)} />
+          </div>
+        </div>
+
+        <div className="cta-pair" style={{ marginTop: 24 }}>
+          <button className="raised" onClick={() => void issue()} disabled={issuing} aria-disabled={issuing}>
+            <span className="raised-face">{issuing ? "Signing…" : "Issue credential"}</span>
+          </button>
+        </div>
       </div>
 
-      <div className="stats" style={{ marginTop: 0, marginBottom: 48 }}>
+      <div className="stats">
         <StatTile
           label="Total earned"
           value={latest ? formatCkbDecimal(latest.total) : "—"}
@@ -110,46 +110,48 @@ export default function IncomePage() {
         <StatTile label="Credentials issued" value={credentials ? String(credentials.length) : "—"} />
       </div>
 
-      <section className="section-head" style={{ marginBottom: 20 }}>
-        <span className="kicker">Credentials</span>
-      </section>
+      <div>
+        <section className="section-head" style={{ marginBottom: 20 }}>
+          <span className="kicker">Credentials</span>
+        </section>
 
-      {!credentials ? (
-        <p className="field-hint">Loading…</p>
-      ) : credentials.length === 0 ? (
-        <EmptyState
-          icon={CredentialIcon}
-          title="Nothing to prove yet."
-          body="A credential signs over real settled payments. Issue one once at least one milestone has released — Serio never invents a total."
-        />
-      ) : (
-        <div className="ledger-table-wrap">
-          <table className="ledger-table">
-            <thead>
-              <tr>
-                <th>Issued</th>
-                <th>Total</th>
-                <th>Payments</th>
-                <th>Proof</th>
-              </tr>
-            </thead>
-            <tbody>
-              {credentials.map((credential) => (
-                <tr key={credential.id}>
-                  <td className="num">{new Date(credential.createdAt).toLocaleDateString()}</td>
-                  <td className="num">
-                    {formatCkbDecimal(credential.total)} {credential.currency}
-                  </td>
-                  <td className="num">{credential.count}</td>
-                  <td>
-                    <Link href={`/verify/${credential.id}`}>Open public proof</Link>
-                  </td>
+        {!credentials ? (
+          <p className="field-hint">Loading…</p>
+        ) : credentials.length === 0 ? (
+          <EmptyState
+            icon={CredentialIcon}
+            title="Nothing to prove yet."
+            body="A credential signs over real settled payments. Issue one once at least one milestone has released — Serio never invents a total."
+          />
+        ) : (
+          <div className="ledger-table-wrap">
+            <table className="ledger-table">
+              <thead>
+                <tr>
+                  <th>Issued</th>
+                  <th>Total</th>
+                  <th>Payments</th>
+                  <th>Proof</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
+              </thead>
+              <tbody>
+                {credentials.map((credential) => (
+                  <tr key={credential.id}>
+                    <td className="num">{new Date(credential.createdAt).toLocaleDateString()}</td>
+                    <td className="num">
+                      {formatCkbDecimal(credential.total)} {credential.currency}
+                    </td>
+                    <td className="num">{credential.count}</td>
+                    <td>
+                      <Link href={`/verify/${credential.id}`}>Open public proof</Link>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
     </>
   );
 }

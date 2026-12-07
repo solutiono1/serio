@@ -75,7 +75,7 @@ export default function AppHome() {
         </div>
       ) : null}
 
-      <div className="stats" style={{ marginTop: 0, marginBottom: 48 }}>
+      <div className="stats">
         <StatTile
           label="Locked for you"
           value={projects ? formatCkb(sumShannons(locked.map((m) => m.amount))) : "—"}
@@ -94,48 +94,50 @@ export default function AppHome() {
         <StatTile label="Active deals" value={projects ? String(all.length) : "—"} />
       </div>
 
-      <section className="section-head" style={{ marginBottom: 20 }}>
-        <span className="kicker">Deals</span>
-      </section>
+      <div>
+        <section className="section-head" style={{ marginBottom: 20 }}>
+          <span className="kicker">Deals</span>
+        </section>
 
-      {!projects ? (
-        <p className="field-hint">Loading…</p>
-      ) : all.length === 0 ? (
-        <EmptyState
-          icon={MilestoneIcon}
-          title="No deals yet."
-          body="Create one and fund its first milestone — the money locks in the channel before any work starts."
-          ctaHref="/app/new"
-          ctaLabel="Start a deal"
-        />
-      ) : (
-        <div className="ledger-table-wrap">
-          <table className="ledger-table">
-            <thead>
-              <tr>
-                <th>Project</th>
-                <th>Milestones</th>
-                <th>Total</th>
-                <th>State</th>
-              </tr>
-            </thead>
-            <tbody>
-              {all.map((project) => (
-                <tr key={project.id}>
-                  <td>
-                    <Link href={`/app/deal/${project.id}`}>{project.title}</Link>
-                  </td>
-                  <td className="num">{project.milestones.length}</td>
-                  <td className="num">{formatCkb(project.totalAmount)} {project.currency}</td>
-                  <td>
-                    <EscrowBadge state={dealState(project)} />
-                  </td>
+        {!projects ? (
+          <p className="field-hint">Loading…</p>
+        ) : all.length === 0 ? (
+          <EmptyState
+            icon={MilestoneIcon}
+            title="No deals yet."
+            body="Create one and fund its first milestone — the money locks in the channel before any work starts."
+            ctaHref="/app/new"
+            ctaLabel="Start a deal"
+          />
+        ) : (
+          <div className="ledger-table-wrap">
+            <table className="ledger-table">
+              <thead>
+                <tr>
+                  <th>Project</th>
+                  <th>Milestones</th>
+                  <th>Total</th>
+                  <th>State</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
+              </thead>
+              <tbody>
+                {all.map((project) => (
+                  <tr key={project.id}>
+                    <td>
+                      <Link href={`/app/deal/${project.id}`}>{project.title}</Link>
+                    </td>
+                    <td className="num">{project.milestones.length}</td>
+                    <td className="num">{formatCkb(project.totalAmount)} {project.currency}</td>
+                    <td>
+                      <EscrowBadge state={dealState(project)} />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
     </>
   );
 }
