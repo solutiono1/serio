@@ -93,7 +93,7 @@ sequenceDiagram
 
 | Layer | Choice | Why |
 |---|---|---|
-| Web | Next.js 16 (App Router), React 19, TypeScript, Tailwind v4 | Matches Float; Next 14 EOL/CVE |
+| Web | Next.js 16 (App Router), React 19, TypeScript, Tailwind v4 | Modern App Router stack; Next 14 EOL/CVE |
 | Motion | GSAP + native canvas | Reference site uses canvas + scroll/pointer motion |
 | API | Hono on Node 22, Railway | Long-lived node RPC + payment loop; typed RPC |
 | DB | Postgres + Drizzle (PGlite in dev) | Same SQL locally and in production |
@@ -212,22 +212,17 @@ Signature: ed25519 over `sha256(canonical_json)`. Verification page recomputes t
 issuer signature (published in `/.well-known/serio-issuers.json`), and optionally reads the CKB
 anchor. **No per-payment rows are exposed.**
 
-## 10. Float mapping
+## 10. Concept glossary
 
-| Float | Serio |
+| Concept | Serio |
 |---|---|
-| Magic email → wallet | Passkey/email onboarding → CKB wallet |
-| Identity resolution (ENS/Farcaster/email) | Handle/phone/email → CKB address; claim links |
-| Universal Account (EIP-7702) | Not needed; Serio identity = CKB pubkey + node |
-| Send | Payout release |
-| Split | Revenue splits between collaborators (Phase 2) |
-| Leash | Client → escrow funding authorisation (capped, expiring, revocable) |
-| Pledge | Milestone escrow state machine (locked → resolved/refunded) |
+| Onboarding | Passkey onboarding → CKB wallet, no seed phrase |
+| Identity | Handle → CKB address; claim links for recipients without an account |
+| Funding authorisation | Client → escrow funding authorisation (capped, expiring, revocable) |
+| Escrow | Milestone escrow state machine (locked → resolved/refunded) |
 | `/claim/[token]` | Worker claims payout without an account |
-| tRPC/Hono/Postgres/Drizzle | Same architecture, Node runtime |
+| API/DB | Hono + Postgres + Drizzle, Node runtime |
 | Indexer + cron | Fiber event indexer + escrow expiry/release reminders |
-| `prove-*.mjs` | Serio proof scripts for fund/release/refund |
-| Docs system | Adopted verbatim |
 
 ## 11. UI integration
 

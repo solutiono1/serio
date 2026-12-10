@@ -12,6 +12,13 @@ import { useSession } from "@/lib/useSession";
 
 const BUSY = ["paying", "releasing", "refunding"];
 
+/** A hold invoice past its deadline can't be released — the HTLC itself times out on the
+ * network. The milestone's own state stays "delivered" until something re-checks it, so this
+ * is a display-only override: don't offer a button that will just hang on "Releasing…" forever. */
+function isExpired(escrow: Escrow): boolean {
+  return new Date(escrow.expiresAt).getTime() < Date.now();
+}
+
 export default function DealRoom() {
   const params = useParams<{ id: string }>();
   const { session, ready } = useSession();
@@ -37,6 +44,17 @@ export default function DealRoom() {
   useEffect(() => {
     void load();
   }, [load]);
+
+  // Which escrows exist right now, stable across state-only updates. Using this (instead of
+  // `project` itself) as the dependency is the whole fix below: `project` gets a new reference
+  // on every stream message, so depending on it directly tore the connection down and reopened
+  // it on every single update — a reconnect storm, not a live feed.
+  const escrowIds = project
+    ? project.milestones
+        .map((m) => m.escrow?.id)
+        .filter((id): id is string => Boolean(id))
+        .join(",")
+    : "";
 
   // Follow every in-flight escrow until it settles. The receiver invoice is the source of
   // truth (internal/api.md), so we take state from the stream, not from the action's reply.
@@ -66,11 +84,17 @@ export default function DealRoom() {
         })
       );
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [escrowIds]);
+
+  // Close every open stream once, on unmount — not on every state update (see above).
+  useEffect(() => {
+    const open = streams.current;
     return () => {
       for (const close of open.values()) close();
       open.clear();
     };
-  }, [project]);
+  }, []);
 
   if (!ready || !session) return null;
 
@@ -227,7 +251,7 @@ export default function DealRoom() {
                         </button>
                       ) : null}
 
-                      {isClient && escrow && milestone.state === "delivered" ? (
+                      {isClient && escrow && milestone.state === "delivered" && !isExpired(escrow) ? (
                         <>
                           <button
                             className="raised small"
@@ -249,9 +273,23 @@ export default function DealRoom() {
                           </button>
                         </>
                       ) : null}
+
+                      {escrow && milestone.state === "delivered" && isExpired(escrow) ? (
+                        <span className="field-hint">
+                          Invoice expired {new Date(escrow.expiresAt).toLocaleDateString()} —
+                          approval can no longer settle it. Funds return on their own; if they
+                          don&apos;t within a day, the escrow needs a manual refund.
+                        </span>
+                      ) : null}
                     </div>
                   </div>
-                  <EscrowBadge state={milestone.state} />
+                  <EscrowBadge
+                    state={
+                      escrow && milestone.state === "delivered" && isExpired(escrow)
+                        ? "expired"
+                        : milestone.state
+                    }
+                  />
                 </li>
               );
             })}

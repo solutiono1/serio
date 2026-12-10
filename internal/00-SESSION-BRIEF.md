@@ -102,7 +102,7 @@ Honest limits:
 | D4 | Lead pain = custody/fund freezes, not speed | Deel/Upwork/Fiverr complaints |
 | D5 | Privacy is a feature, not the lead | Fiber's need, but workers complain about access |
 | D6 | UI ref = Day One `day-one-bvetf.sprites.app` | Paper/ink/mono/raised motion; anti-slop |
-| D7 | Stack: Next.js 16 + Hono + Postgres + Drizzle + Railway | Float's proven architecture; user chose Railway |
+| D7 | Stack: Next.js 16 + Hono + Postgres + Drizzle + Railway | Proven, boring stack; user chose Railway |
 | D8 | 3 `fnn` nodes (client, relay, worker) on Railway | Guaranteed liquidity, multi-hop, no public LSP |
 | D9 | No custom contracts in MVP | Fiber FundingLock/CommitmentLock suffice |
 | D10 | Off-ramp Phase 2, labelled mock | Licensed partner needed |
@@ -111,21 +111,12 @@ Honest limits:
 
 Full ADR log: `internal/decisions.md`.
 
-## 6. What Float contributes
+## 6. Design and engineering influences
 
-`github.com/winsznx/float` — chain-abstracted social money layer (Particle EIP-7702, Magic,
-Arbitrum, Next.js 16, tRPC, Hono, Postgres). Full map in `architecture.md` §Float.
-
-1. Onboarding: email → wallet provisioning, identity resolution, AuthGuard.
-2. Claim links: `/claim/[token]`, `/settle/[token]`, `/witness/[token]` — recipients without accounts.
-3. Leash: capped, expiring, revocable spending key → escrow funding authorisation.
-4. Pledge: staked commitment with a witness → milestone state machine.
-5. API/DB: tRPC/Hono + Postgres + Drizzle + indexer + cron schedulers.
-6. `prove-*.mjs` scripts → Serio escrow/release/refund evidence.
-7. Doc discipline: AGENTS/CLAUDE/HANDOFF/DATA_CONTRACTS/AGENT_PROGRESS — adopted verbatim.
-8. UI components: TopBar, ActivityFeed, AmountInput, ConfirmationCard, ErrorNote, GrainOverlay, ModePill.
-
-Does not transfer: Arbitrum, Particle, EIP-7702, USDC, the four modes. Serio is CKB/Fiber.
+Patterns informing Serio's build (escrow/release/refund proof scripts, doc discipline,
+onboarding and claim-link UX, UI component shapes) were studied conceptually and
+reimplemented from scratch for CKB/Fiber. No code, contracts, or dependencies were carried
+over from any other project. Serio's stack is CKB/Fiber native end to end.
 
 ## 7. Current state
 

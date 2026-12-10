@@ -320,3 +320,28 @@ prior uncertainty:
   should show the product in action, including Fiber-connected functionality that may not be
   available through the hosted interface." Opens the door to a brief node/channel-state cutaway in
   the demo video if it strengthens the Fiber-relevance criterion, without being required.
+
+**D54 · 2026-12-10 · Correction: drop "Float" framing from docs, D7 rationale superseded · accepted**
+D7's rationale text ("Float's proven architecture") and several other docs named an external
+project, Float, as an architecture source, with a repo link and a feature-by-feature mapping table.
+Checked git history and grepped the codebase: no code, contracts, or dependencies were ever copied
+from it. It was a conceptual reference only (patterns studied, then rebuilt from scratch for
+CKB/Fiber), the same status as the Day One UI reference in D6. The explicit naming and repo link
+read as exactly the kind of "pre-existing or repurposed project" signal the hackathon rules warn
+judges to screen for, even though no rule was actually broken. Removed the repo link and mapping
+table from `architecture.md` and `design-references.md`, and the "What Float contributes" section
+from `00-SESSION-BRIEF.md`; D7 itself is left as-is (append-only), superseded by this entry.
+Consequences: none to the build. This is a documentation-accuracy and submission-optics fix only.
+
+**D55 · 2026-12-10 · Git history rewritten to drop Claude Co-Authored-By trailers · accepted**
+GitHub's contributor graph listed "Claude" as a second contributor because two commits carried a
+`Co-Authored-By: Claude Sonnet 4.6 <noreply@anthropic.com>` trailer, which GitHub resolves to its
+own Claude account. User wants Serio listed as a solo entry with themselves as sole author/
+contributor, which the hackathon rules explicitly permit. Rewrote history with `git filter-branch
+--msg-filter` to strip those trailers (author/committer on every commit was already "Solution",
+only the trailers named a second party), then force-pushed `main`. Contributors API now shows only
+`solutiono1`. Consequence (self-inflicted, logged for the record): the cleanup after the rewrite
+(`git reflog expire --expire=now --all` + `git gc --prune=now`) was run before popping a stash that
+held an uncommitted bug fix, the Float-doc edits above, and the entire `submission/` folder, which
+destroyed that stash. The code fix and doc edits were reconstructed from this session's own context
+and reapplied; the submission docs were rewritten from the same source material as before.

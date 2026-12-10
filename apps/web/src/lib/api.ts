@@ -62,6 +62,7 @@ export type Escrow = {
   fundedAt: string | null;
   releasedAt: string | null;
   refundedAt: string | null;
+  expiresAt: string;
   milestone?: { id: string; idx: number; title: string; state: MilestoneState };
   project?: { id: string; title: string; clientId: string; workerId: string | null };
 };

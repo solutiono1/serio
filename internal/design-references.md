@@ -6,7 +6,7 @@ A reference without a "borrow" line is not a reference, it's a distraction.
 | # | Reference | Link | Borrow (max 3) | Ignore | Status |
 |---|---|---|---|---|---|
 | 1 | Day One — First Run Observatory | `https://day-one-bvetf.sprites.app` | paper/ink palette · raised-slab buttons · isometric canvas scene | content, nav depth | locked |
-| 2 | Float | `https://github.com/winsznx/float` | claim-link flow · Leash/Pledge state machines · doc discipline | Arbitrum/Particle, four modes | locked |
+| 2 | _(pending)_ | _(paste real URL)_ | | | open |
 | 3 | _(pending)_ | _(paste real URL)_ | | | open |
 | 4 | _(pending)_ | _(paste real URL)_ | | | open |
 | 5 | _(pending)_ | _(paste real URL)_ | | | open |

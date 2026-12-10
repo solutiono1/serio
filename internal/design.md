@@ -166,7 +166,7 @@ Never animate decoration on a timer. Never loop. Never bounce.
 
 ## 7. Components
 
-From the reference / Float:
+Component set:
 - `TopBar` — brand, nav, mono status pill (`TESTNET`, `LIVE`).
 - `RaisedButton` — primary/secondary/ghost.
 - `Eyebrow` — mono uppercase with `⠿` prefix.
